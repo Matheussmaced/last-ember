@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_krthx"]
+
+[resource]
+script = ExtResource("1_krthx")
+id = "gold"
+display_name = "Ouro"
+description = "Obtido em batalhas e baús."
+rarity = "incomum"

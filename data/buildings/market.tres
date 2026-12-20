@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_data.gd" id="1_fi3i3"]
+
+[resource]
+script = ExtResource("1_fi3i3")
+id = "market"
+display_name = "Mercado"
+description = "Os moradores pagam ouro durante o dia, e você pode vender o que sobra. Rende mais a cada nível."
+base_cost = {
+"gold": 20,
+"stone": 50,
+"wood": 80
+}
+max_count = 1
+required_hall = 2
+order = 8
+build_time = 20.0
+dropoff = PackedStringArray()
+trains = PackedStringArray()

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unit_data.gd" id="1_vg35w"]
+
+[resource]
+script = ExtResource("1_vg35w")
+id = "arqueiro"
+display_name = "Arqueiro"
+description = "Ataca de longe, inclusive voadores."
+hp = 70.0
+speed = 2.5
+damage = 11.0
+attack_range = 5.5
+attack_interval = 1.1
+projectile = "arrow"
+cost = {
+"food": 30,
+"gold": 10,
+"wood": 25
+}
+train_time = 13.0
+required_level = 2
+order = 2

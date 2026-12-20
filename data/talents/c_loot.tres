@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/talent_data.gd" id="1_47li6"]
+
+[resource]
+script = ExtResource("1_47li6")
+id = "c_loot"
+display_name = "Saqueador"
+branch = "Colono"
+tier = 1
+effect = "reward"
+value = 0.15
+requires = PackedStringArray("c_gather", "c_yield")
+description = "+15% recompensas da noite"

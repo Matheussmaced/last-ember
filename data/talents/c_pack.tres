@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/talent_data.gd" id="1_603r0"]
+
+[resource]
+script = ExtResource("1_603r0")
+id = "c_pack"
+display_name = "Mochileiro"
+branch = "Colono"
+tier = 1
+effect = "backpack"
+value = 4.0
+requires = PackedStringArray("c_gather")
+description = "+4 espaços na mochila"

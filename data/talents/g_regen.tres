@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/talent_data.gd" id="1_15m0d"]
+
+[resource]
+script = ExtResource("1_15m0d")
+id = "g_regen"
+display_name = "Segundo Fôlego"
+tier = 2
+effect = "regen"
+value = 1.0
+requires = PackedStringArray("g_skin", "g_boots")
+description = "+1 vida por segundo"

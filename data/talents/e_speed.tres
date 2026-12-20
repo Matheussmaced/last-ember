@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/talent_data.gd" id="1_6k0x2"]
+
+[resource]
+script = ExtResource("1_6k0x2")
+id = "e_speed"
+display_name = "Engrenagens"
+branch = "Engenheiro"
+tier = 2
+effect = "tower_speed"
+value = 0.08
+requires = PackedStringArray("e_range", "e_cost")
+description = "+8% cadência das torres"

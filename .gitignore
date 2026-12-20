@@ -1,0 +1,9 @@
+# gerados pelo Godot
+.godot/
+*.import~
+
+# executavel exportado: passa de 100 MB, publique em Releases e nao no repositorio
+build/
+
+# capturas e rascunhos locais
+capturas/

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_data.gd" id="1_bgv4t"]
+
+[resource]
+script = ExtResource("1_bgv4t")
+id = "warehouse"
+display_name = "Armazém"
+description = "Aumenta o limite de estoque e recebe qualquer recurso."
+base_cost = {
+"stone": 30,
+"wood": 70
+}
+max_count = 5
+order = 5
+build_time = 16.0
+dropoff = PackedStringArray("wood", "stone", "iron", "food", "gold")
+trains = PackedStringArray()
+perks = {
+4: "Cofres",
+7: "Entreposto"
+}

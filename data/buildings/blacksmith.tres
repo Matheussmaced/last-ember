@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_data.gd" id="1_p38rg"]
+
+[resource]
+script = ExtResource("1_p38rg")
+id = "blacksmith"
+display_name = "Ferreiro"
+description = "Fabrica consumíveis. +3% de dano por nível para torres, tropas e herói."
+base_cost = {
+"stone": 60,
+"wood": 60
+}
+max_count = 1
+required_hall = 2
+order = 7
+build_time = 20.0
+dropoff = PackedStringArray()
+trains = PackedStringArray()
+perks = {
+4: "Aço temperado",
+7: "Forja mestra"
+}

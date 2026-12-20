@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unit_data.gd" id="1_8roso"]
+
+[resource]
+script = ExtResource("1_8roso")
+id = "villager"
+display_name = "Morador"
+description = "Coleta, constrói e repara."
+hp = 45.0
+speed = 2.5
+damage = 3.0
+cost = {
+"food": 15
+}
+civilian = true

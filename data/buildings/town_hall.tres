@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_data.gd" id="1_471fn"]
+
+[resource]
+script = ExtResource("1_471fn")
+id = "town_hall"
+display_name = "Centro da Vila"
+description = "Coração da vila. Longe de outra vila, funda uma NOVA vila com moradores próprios."
+size = 4
+base_cost = {
+"gold": 60,
+"stone": 180,
+"wood": 250
+}
+base_hp = 1200.0
+max_count = 1
+build_time = 60.0
+housing = 5
+housing_per_level = 2
+dropoff = PackedStringArray("wood", "stone", "iron", "food", "gold")
+trains = PackedStringArray()
+perks = {
+4: "Castelo de pedra",
+7: "Cidadela azul"
+}

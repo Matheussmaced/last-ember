@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_data.gd" id="1_xbrw6"]
+
+[resource]
+script = ExtResource("1_xbrw6")
+id = "archer_tower"
+display_name = "Torre de Arqueiros"
+description = "Disparo rápido em um alvo. Atinge voadores."
+category = "Defesa"
+base_cost = {
+"stone": 10,
+"wood": 30
+}
+base_hp = 300.0
+order = 9
+build_time = 9.0
+damage = 9.0
+attack_range = 7.5
+attack_interval = 0.8
+dropoff = PackedStringArray()
+trains = PackedStringArray()
+perks = {
+4: "Disparo duplo",
+7: "Flechas perfurantes",
+10: "Saraivada tripla"
+}

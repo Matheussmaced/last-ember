@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1_k7ddm"]
+
+[resource]
+script = ExtResource("1_k7ddm")
+id = "skeleton"
+display_name = "Esqueleto"
+hp = 50.0
+damage = 8.0
+armor = 4.0
+cost = 4
+min_wave = 3
+xp = 7
+gold = 2

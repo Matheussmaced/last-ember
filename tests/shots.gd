@@ -1,0 +1,474 @@
+## Abre o jogo de verdade e salva capturas de tela para conferência visual.
+## godot --path . --resolution 1280x720 res://tests/shots.tscn -- <pasta de saída> <menu|vila|janelas|mundo>
+extends Node
+
+var out := ""
+var main: Node
+var w: World
+
+func _ready() -> void:
+	var args := OS.get_cmdline_user_args()
+	out = args[0]
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	Game.saver.path = "user://shots_%s.json" % args[1]
+	Game.saver.erase()
+	Game.settings.merge({"fullscreen": false, "show_hints": false, "edge_pan": false, "zoom": 0, "day_seconds": 300}, true)
+	main = load("res://scenes/main.tscn").instantiate()
+	main.skip_intro = true
+	add_child(main)
+	await call("_" + args[1])
+	Game.saver.erase()
+	get_tree().quit()
+
+func shot(name: String, frames := 12) -> void:
+	for i in frames:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(out.path_join(name + ".png"))
+
+func start(cls := "guerreiro") -> void:
+	Game.look = HeroClass.clean({"class": cls, "name": "Aldren", "cloth": "3a6fc8" if cls == "guerreiro" else "original"})
+	main.seed_text = "1207"
+	main.start_game(false)
+	w = main.world
+
+func grow(level: int) -> void:
+	w.villages.capital().hall.level = level
+	w.villages.capital().hall.refresh()
+	Game.stock.amounts = {"wood": 900, "stone": 900, "iron": 190, "food": 390, "gold": 190}
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	for id in ["house", "house", "barracks", "farm", "archer_tower", "sawmill", "house", "blacksmith", "mage_tower", "house", "cannon_tower", "warehouse", "temple", "quarry", "house", "archer_tower", "house"]:
+		for k in 400:
+			var c := World.START_HALL + Vector2i(rng.randi_range(-13, 13), rng.randi_range(-13, 13))
+			var d: BuildingData = Db.buildings[id]
+			var gap := true
+			for y in range(-1, d.size + 1):
+				for x in range(-1, d.size + 1):
+					gap = gap and not w.buildings.occupied.has(c + Vector2i(x, y))
+			if gap and w.buildings.placement_error(d, c) == "":
+				w.buildings.add(d, c, level)
+				break
+	for k in 12:
+		w.units.spawn("villager", w.free_near(World.START_HALL + Vector2i(k % 6 - 2, 5)), w.villages.capital())
+	for k in 8:
+		w.units.spawn(["guerreiro", "arqueiro", "mago", "sacerdote"][k % 4], w.free_near(World.START_HALL + Vector2i(k, 8)), w.villages.capital())
+	var v := w.units.idle_villagers()
+	for k in v.size():
+		w.units.assign(["wood", "food", "stone", "wood", "gold"][k % 5], [v[k]])
+
+func _menu() -> void:
+	await shot("01_menu", 20)
+	main.ui.open("create")
+	await shot("02_criar")
+	Panels.draft = {"class": "guerreira", "name": "Lia", "cloth": "4f9a3a", "hair": "c83a28", "skin": "c88a5c"}
+	main.ui.open("create")
+	await shot("03_criar2")
+
+func _vila() -> void:
+	start()
+	for i in 200: w.step(0.05)
+	await shot("10_inicio", 20)
+	grow(4)
+	for i in 260: w.step(0.05)
+	w.select_units(w.units.list.filter(func(u): return u.data.civilian).slice(0, 5))
+	await shot("11_vila")
+	w.select_building(w.buildings.list.filter(func(b): return b.data.id == "barracks")[0])
+	main.change_zoom(1)
+	await shot("12_quartel")
+	main.change_zoom(-1)
+	w.select_building(null)
+	Game.wave = 15
+	w.start_night()
+	for i in 500:
+		w.step(0.05)
+	await shot("13_noite")
+
+func _janelas() -> void:
+	start("mago")
+	grow(7)
+	Game.stats.gain_xp(900)
+	for i in 100: w.step(0.05)
+	for p in ["build", "inventory", "character", "talents", "village", "prepare", "map", "help", "settings"]:
+		main.ui.open(p)
+		await shot("20_" + p, 6)
+		main.ui.close()
+
+func _mundo() -> void:
+	start("arqueiro")
+	for i in range(1, 9):
+		w.exploration.reveal(Vector2(w.map.spots[i]), 40.0)
+	for i in [6, 5, 8, 4, 3]:
+		w.move_camera(Iso.to_screen(Vector2(w.map.spots[i]) + Vector2(6, 12)))
+		await shot("30_regiao_%d" % i)
+	w.exploration.reveal(Vector2(90, 235), 30.0)
+	w.move_camera(Iso.to_screen(Vector2(90, 246)))
+	await shot("31_borda")
+	w.move_camera(Iso.to_screen(Vector2(w.map.pois[10].cell)))
+	await shot("32_local")
+
+## Mede quadros por segundo numa noite cheia, sem limite de vsync.
+func _fps() -> void:
+	start()
+	grow(6)
+	w.villages.capital().hall.level = 8
+	for k in 40:
+		w.units.spawn("guerreiro" if k % 2 else "arqueiro", w.free_near(World.START_HALL + Vector2i(k % 10 - 3, 9)), w.villages.capital())
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
+	for phase in ["dia", "noite"]:
+		if phase == "noite":
+			Game.wave = 20
+			w.start_night()
+			for i in 300: w.step(0.05)
+		var worst := 0
+		var t0 := Time.get_ticks_usec()
+		var prev := t0
+		var n := 0
+		while Time.get_ticks_usec() - t0 < 8000000:
+			await get_tree().process_frame
+			n += 1
+			var now := Time.get_ticks_usec()
+			worst = maxi(worst, now - prev)
+			prev = now
+		print("FPS %s: %.0f quadros/s, pior quadro %.1f ms, %d unidades, %d monstros" % [phase, n / 8.0, worst / 1000.0, w.units.list.size(), w.enemies.active.size()])
+
+## Tira de quadros: cada linha é uma animação, para conferir o movimento.
+func _anim() -> void:
+	Game.settings.zoom = 4
+	start()
+	for i in 6: w.step(0.05)
+	var strip := Image.create(1440, 1520, false, Image.FORMAT_RGBA8)
+	var row := 0
+	var h := w.units.hero
+	var home := w.free_near(World.START_HALL + Vector2i(3, 9))
+	w.set_process(false)
+	for spec in [["hero", Vector2(1, 1)], ["hero", Vector2(-1, -1)], ["hero_aim", Vector2(1, 1)], ["strike", Vector2(1, 0)], ["sit", Vector2(1, 0)], ["wood", Vector2(1, 0)], ["stone", Vector2(1, 0)], ["orc", Vector2(1, 0)]]:
+		for u in w.units.list: u.visible = false
+		var u: Node2D = h
+		if spec[0] in ["wood", "stone"]:
+			u = w.units.list[1]
+			u.set_sheet(Unit.TOOL_SHEET[spec[0]])
+			u.working = true
+		elif spec[0] == "orc":
+			u = w.enemies.spawn("orc", Vector2(home))
+		u.visible = true
+		u.position = Iso.to_screen(Vector2(home))
+		h.pose = "sit" if spec[0] == "sit" else ""
+		h.aim = Vector2(-1, 1) if spec[0] == "hero_aim" else Vector2.ZERO
+		if spec[0] != "orc": u.facing = spec[1]
+		for k in 8:
+			if spec[0] in ["hero", "hero_aim", "orc"]:
+				u.moving = true
+			else:
+				u.moving = false
+			if spec[0] == "strike" and k == 0: u.strike = Unit.STRIKE
+			for q in (3 if spec[0] == "strike" else (8 if spec[0] in ["wood", "stone"] else 3)):
+				if u.moving: u.position += Iso.to_screen(spec[1]).normalized() * 1.15
+				u.animate(0.0167)
+			w.cam_pos = u.position
+			w._update_view()
+			w.camera.force_update_scroll()
+			await RenderingServer.frame_post_draw
+			await RenderingServer.frame_post_draw
+			var img := get_viewport().get_texture().get_image()
+			strip.blit_rect(img, Rect2i(560, 200, 180, 190), Vector2i(k * 180, row * 190))
+		if spec[0] == "orc": w.enemies.release(u)
+		row += 1
+	strip.save_png(out.path_join("anim.png"))
+
+## Atividades novas: conversa, barraca, pesca, vila desenvolvida e janelas do progresso.
+func _novidades() -> void:
+	Game.settings.zoom = 3
+	start("guerreiro")
+	grow(5)
+	var h := w.units.hero
+	var v := w.villages.capital()
+	for i in 60: w.step(0.05)
+	w.set_process(false)
+	var folk := w.units.list.filter(func(u): return u.data.civilian)
+	for k in 4:
+		folk[k].clear_orders()
+		folk[k].grid_pos = Vector2(World.START_HALL) + Vector2(1.5 + k * 1.1, 7.5 + (k % 2) * 0.9)
+		folk[k].position = Iso.to_screen(folk[k].grid_pos)
+	h.grid_pos = Vector2(World.START_HALL) + Vector2(2.6, 8.8)
+	h.position = Iso.to_screen(h.grid_pos)
+	w.step(0.02)
+	w.actions.talk(folk[1])
+	folk[3].pose = "sit"
+	for k in 10: w.step(0.02)
+	await _look("40_conversa", h.position)
+	h.grid_pos = Vector2(w.free_near(World.START_HALL + Vector2i(14, 14))) + Vector2(0.5, 0.5)
+	h.position = Iso.to_screen(h.grid_pos)
+	w.step(0.02)
+	print("ACAMPAR ", w.actions.camp())
+	for k in 20: w.step(0.05)
+	await _look("41_barraca", h.position)
+	w.actions.stop()
+	var c := Vector2i(-1, -1)
+	for k in range(4, 60):
+		for y in range(-k, k + 1):
+			for x in [-k, k]:
+				var q: Vector2i = World.START_HALL + Vector2i(x, y)
+				if c.x < 0 and not w.is_solid(q) and w.map.tile(q) != MapGenerator.T.WATER and w.map.tile(q + Vector2i(1, 0)) == MapGenerator.T.WATER and w.map.tile(q + Vector2i(3, 0)) == MapGenerator.T.WATER:
+					c = q
+	h.grid_pos = Vector2(c) + Vector2(0.5, 0.5)
+	h.position = Iso.to_screen(h.grid_pos)
+	w.exploration.reveal(h.grid_pos, 14.0)
+	w.step(0.02)
+	print("PESCAR ", w.actions.fish(), " margem ", c, " herói ", h.grid_pos, " tela ", h.position, " esperado ", Iso.to_screen(h.grid_pos), " boia ", Iso.to_grid(w.actions.spot))
+	for k in 400:
+		w.step(0.02)
+		if k == 60: await _look("42_pesca", h.position)
+		if w.actions.biting: break
+	for k in 5: w.step(0.02)
+	await _look("43_fisgou", h.position)
+	w.interact()
+	for k in 12: w.step(0.02)
+	await _look("44_peixe", h.position)
+	w.actions.stop()
+	for id in ["tavern", "market", "barracks", "house", "house"]:
+		for k in range(4, 14):
+			var done := false
+			for a in 24:
+				var q := World.START_HALL + Vector2i(Vector2.from_angle(a * TAU / 24.0) * k)
+				if w.buildings.placement_error(Db.buildings[id], q) == "":
+					w.buildings.add(Db.buildings[id], q, 4)
+					done = true
+					break
+			if done: break
+	v.stage = 4
+	v.mood = 72.0
+	w.villages.decorate_stage(v)
+	w.villages.recount()
+	Game.settings.zoom = 0
+	main.apply_zoom() if main.has_method("apply_zoom") else null
+	for k in 40: w.step(0.05)
+	await _look("45_vila", v.hall.position + Vector2(0, 40))
+	for b in w.buildings.list:
+		if b.data.id in ["tavern", "market"]:
+			w.select_building(b)
+			await _look("46_" + b.data.id, b.position)
+	w.select_building(null)
+	w.life.ask_timer = 0.0
+	for k in 3:
+		w.life._new_request()
+	for t in ["Progresso", "Pedidos", "Marcos"]:
+		Panels.tab = t
+		main.ui.open("village")
+		await shot("47_" + t.to_lower(), 4)
+	main.ui.close()
+
+func _look(name: String, at: Vector2) -> void:
+	w.cam_pos = at
+	w._update_view()
+	w.camera.force_update_scroll()
+	w.fx.queue_redraw()
+	w.actions.queue_redraw()
+	await shot(name, 3)
+
+## Passada de cada personagem (4 quadros de frente, 4 de costas) e dos monstros bípedes.
+func _elenco() -> void:
+	Game.settings.zoom = 3
+	start()
+	for i in 6: w.step(0.05)
+	w.set_process(false)
+	var home := Iso.to_screen(Vector2(w.free_near(World.START_HALL + Vector2i(3, 9))))
+	var people := ["guerreira", "arqueiro", "mago", "sacerdote", "assassino", "campones", "construtor", "lenhador", "minerador"]
+	var foes := ["goblin", "skeleton", "zombie", "dark_mage", "lich", "golem", "orc_king"].filter(func(x): return Db.enemies.has(x))
+	var strip := Image.create(8 * 110, (people.size() + foes.size()) * 110, false, Image.FORMAT_RGBA8)
+	for u in w.units.list: u.visible = false
+	var row := 0
+	for id in people + foes:
+		var foe: bool = id in foes
+		var u: Node2D = w.enemies.spawn(id, Iso.to_grid(home)) if foe else w.units.list[1]
+		if not foe:
+			u.set_sheet(id)
+			u.carry = 0.0
+		u.visible = true
+		for k in 8:
+			if k % 4 == 0: u.position = home
+			var dir := Vector2(1, 0.5) if k < 4 else Vector2(-1, -0.5)
+			if foe: u.strike = 0.0
+			else: u.facing = Iso.to_grid(dir)
+			u.moving = true
+			for q in 5:
+				u.position += dir.normalized() * 1.25
+				u.animate(0.0167)
+			w.cam_pos = u.position
+			w._update_view()
+			w.camera.force_update_scroll()
+			await RenderingServer.frame_post_draw
+			await RenderingServer.frame_post_draw
+			strip.blit_rect(get_viewport().get_texture().get_image(), Rect2i(585, 265, 110, 110), Vector2i(k * 110, row * 110))
+		if foe: w.enemies.release(u)
+		row += 1
+	strip.save_png(out.path_join("elenco.png"))
+
+## Trabalho e caminhada de perto: confere ferramenta na mão e costas.
+func _trabalho() -> void:
+	Game.settings.zoom = 3
+	start()
+	for i in 6: w.step(0.05)
+	w.set_process(false)
+	var home := Iso.to_screen(Vector2(w.free_near(World.START_HALL + Vector2i(3, 9))))
+	for u in w.units.list: u.visible = false
+	var specs := [["lenhador", "wood"], ["minerador", "stone"], ["construtor", "build"], ["campones", "farm"]]
+	for c in HeroClass.ORDER: specs.append([c, "up"])
+	for c in HeroClass.ORDER: specs.append([c, "wood"])
+	for c in ["guerreiro", "guerreira", "assassino"]: specs.append([c, "strike"])
+	specs.append(["guerreiro", "fish"])
+	specs.append(["guerreiro", "sit"])
+	specs.append(["guerreiro", "north"])
+	specs = specs.slice(0, 12) + specs.slice(16)
+	var strip := Image.create(12 * 170, 13 * 150, false, Image.FORMAT_RGBA8)
+	var row := 0
+	for spec in specs:
+		var hero: bool = spec[0] in HeroClass.ORDER
+		var u: Unit = w.units.hero if hero else w.units.list[1]
+		if hero:
+			Game.look = HeroClass.clean({"class": spec[0]})
+			u.dress_hero()
+		else: u.set_sheet(spec[0])
+		w.units.hero.visible = hero
+		w.units.list[1].visible = not hero
+		u.position = home
+		u.aim = Vector2.ZERO
+		u.pose = spec[1] if spec[1] in ["fish", "sit"] else ""
+		u.working = spec[1] in ["wood", "stone", "build", "farm"]
+		u.job = {"build": Unit.Job.BUILD, "farm": Unit.Job.FARM}.get(spec[1], Unit.Job.GATHER)
+		u.res_kind = {"build": "", "farm": "food"}.get(spec[1], spec[1])
+		var dir := {"up": Vector2(0.9, -0.45), "north": Vector2(0, -1)}.get(spec[1], Vector2(1, 0.4)) as Vector2
+		u.facing = Iso.to_grid(dir)
+		u.moving = spec[1] in ["up", "north"]
+		u.anim = 0.0
+		u.strike = Unit.STRIKE if spec[1] == "strike" else 0.0
+		for k in 6:
+			for q in (11 if u.working else (4 if spec[1] == "strike" else 5)):
+				if u.moving: u.position += dir.normalized() * 1.2
+				u.animate(0.0167)
+			w.cam_pos = u.position
+			w._update_view()
+			w.camera.force_update_scroll()
+			await RenderingServer.frame_post_draw
+			await RenderingServer.frame_post_draw
+			strip.blit_rect(get_viewport().get_texture().get_image(), Rect2i(565, 240, 170, 150), Vector2i(k * 170 + (row / 13) * 1020, (row % 13) * 150))
+		row += 1
+	strip.save_png(out.path_join("trabalho.png"))
+
+## Capturas das novidades: criação, andar, montaria e rotas.
+func _reino() -> void:
+	Game.settings.zoom = 3
+	Game.look = HeroClass.clean({"name": "Aldren"})
+	main.seed_text = "1207"
+	main.ui.open("create")
+	await shot("60_criar")
+	main.start_game(false)
+	w = main.world
+	for i in 6: w.step(0.05)
+	var h := w.units.hero
+	h.grid_pos = Vector2(w.free_near(World.START_HALL + Vector2i(3, 9))) + Vector2(0.5, 0.5)
+	h.position = Iso.to_screen(h.grid_pos)
+	w.cam_pos = h.position
+	await shot("61_boneco")
+	w.set_process(false)
+	for c in h.get_parent().get_children():
+		if c != h and c is CanvasItem: c.visible = false
+	var sheet := Image.create(8 * 110, 6 * 130, false, Image.FORMAT_RGBA8)
+	var row := 0
+	for spec in [[{}, Vector2(1, 0.45)], [{"style": "rabo", "hat": "palha"}, Vector2(0.9, -0.5)], [{"style": "longo", "hat": "capuz", "cloth": "3a6fc8"}, Vector2(0.05, 1)], ["guerreiro", Vector2(1, 0.45)], ["guerreira", Vector2(-1, -0.45)], ["assassino", Vector2(1, 0.2)]]:
+		var u := h
+		if spec[0] is Dictionary:
+			Game.look = HeroClass.clean(spec[0])
+			h.dress_hero()
+		else:
+			h.set_sheet(spec[0])
+		var dir: Vector2 = spec[1].normalized()
+		u.aim = Vector2.ZERO
+		for k in 8:
+			for q in 4:
+				u.facing = Iso.to_grid(dir)
+				u.moving = true
+				u.position += dir * 1.1
+				u.animate(0.0167)
+			w.cam_pos = u.position
+			w._update_view()
+			w.camera.force_update_scroll()
+			await RenderingServer.frame_post_draw
+			await RenderingServer.frame_post_draw
+			sheet.blit_rect(get_viewport().get_texture().get_image(), Rect2i(585, 250, 110, 130), Vector2i(k * 110, row * 130))
+		row += 1
+	sheet.resize(sheet.get_width() * 2, sheet.get_height() * 2, Image.INTERPOLATE_NEAREST)
+	sheet.save_png(out.path_join("andar.png"))
+
+func _cavalo() -> void:
+	Game.settings.zoom = 3
+	Game.look = HeroClass.clean({"name": "Aldren", "hat": "palha"})
+	main.seed_text = "1207"
+	main.start_game(false)
+	w = main.world
+	for i in 6: w.step(0.05)
+	var h := w.units.hero
+	h.grid_pos = Vector2(w.free_near(World.START_HALL + Vector2i(3, 9))) + Vector2(0.5, 0.5)
+	h.position = Iso.to_screen(h.grid_pos)
+	w.set_process(false)
+	for c in h.get_parent().get_children():
+		if c != h and c is CanvasItem: c.visible = false
+	Game.riding = true
+	var sheet := Image.create(8 * 170, 3 * 190, false, Image.FORMAT_RGBA8)
+	for tier in 3:
+		Game.mount = tier + 1
+		for k in 8:
+			var dir := (Vector2.from_angle(k * PI / 4.0) * Vector2(1.0, 0.5)).normalized()
+			for q in 7:
+				h.moving = true
+				h.position += dir * 1.6
+				h.animate(0.03)
+			w.cam_pos = h.position
+			w._update_view()
+			w.camera.force_update_scroll()
+			await RenderingServer.frame_post_draw
+			await RenderingServer.frame_post_draw
+			sheet.blit_rect(get_viewport().get_texture().get_image(), Rect2i(555, 190, 170, 190), Vector2i(k * 170, tier * 190))
+	sheet.save_png(out.path_join("montado.png"))
+
+func _batalha() -> void:
+	Game.settings.zoom = 1
+	Game.look = HeroClass.clean({"name": "Aldren"})
+	main.seed_text = "1207"
+	main.start_game(false)
+	w = main.world
+	grow(5)
+	Game.stats.level = 9
+	for i in 6: w.step(0.05)
+	for cls in ["arqueiro", "guerreira", "assassino"]:
+		w.champions.promote(cls)
+	main.ui.hud.hero_bar.select_all()
+	main.ui.open("prepare")
+	await shot("70_noite")
+	main.ui.close()
+	main.ui.toggle_routes()
+	for i in 6: w.step(0.05)
+	await shot("71_rota")
+	Game.settings.zoom = 0
+	w.set_zoom(0) if w.has_method("set_zoom") else null
+	main.ui.open("help")
+	await shot("72_ajuda")
+
+func _carregando() -> void:
+	Game.settings.zoom = 0
+	Game.look = HeroClass.clean({"name": "Aldren"})
+	main.seed_text = "1207"
+	main.start_game(false, true)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().create_timer(1.6).timeout
+	await shot("80_carregando", 2)
+	await get_tree().create_timer(1.9).timeout
+	await shot("81_entrando", 2)
+	await get_tree().create_timer(2.5).timeout
+	await shot("82_jogo", 2)
+
+func _menu2() -> void:
+	await get_tree().create_timer(1.5).timeout
+	await shot("90_menu_novo", 2)

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1_34lp7"]
+
+[resource]
+script = ExtResource("1_34lp7")
+id = "dark_mage"
+display_name = "Mago Sombrio"
+hp = 65.0
+speed = 1.05
+damage = 14.0
+attack_interval = 1.8
+attack_range = 4.2
+projectile = "dark_orb"
+damage_type = "magic"
+magic_resist = 0.5
+aura = 0.3
+cost = 10
+min_wave = 10
+xp = 20
+gold = 6

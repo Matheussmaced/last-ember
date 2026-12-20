@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/talent_data.gd" id="1_jdke1"]
+
+[resource]
+script = ExtResource("1_jdke1")
+id = "c_store"
+display_name = "Abundância"
+branch = "Colono"
+tier = 3
+effect = "storage"
+value = 0.2
+requires = PackedStringArray("c_temple", "c_land")
+description = "+20% limite de estoque"

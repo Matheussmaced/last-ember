@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/talent_data.gd" id="1_oh111"]
+
+[resource]
+script = ExtResource("1_oh111")
+id = "g_crit"
+display_name = "Golpe Certeiro"
+tier = 1
+effect = "crit"
+value = 0.07
+requires = PackedStringArray("g_blade")
+description = "+7% de crítico para os heróis"

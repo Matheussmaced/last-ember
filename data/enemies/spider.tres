@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1_cwckm"]
+
+[resource]
+script = ExtResource("1_cwckm")
+id = "spider"
+display_name = "Aranha Gigante"
+hp = 70.0
+speed = 1.9
+damage = 9.0
+behavior = "hunter"
+cost = 6
+min_wave = 6
+xp = 11
+gold = 3
+cycles = true

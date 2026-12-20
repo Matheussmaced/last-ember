@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_data.gd" id="1_tbikg"]
+
+[resource]
+script = ExtResource("1_tbikg")
+id = "farm"
+display_name = "Fazenda"
+description = "Comida sem fim: até 3 moradores trabalham aqui. Selecione-os e clique com o botão direito."
+size = 3
+base_cost = {
+"wood": 50
+}
+max_count = 8
+order = 2
+build_time = 14.0
+dropoff = PackedStringArray("food")
+gather_bonus = 0.1
+workers = 3
+trains = PackedStringArray()
+perks = {
+4: "Irrigação",
+7: "Colheita farta"
+}

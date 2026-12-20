@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_data.gd" id="1_7v8ir"]
+
+[resource]
+script = ExtResource("1_7v8ir")
+id = "sawmill"
+display_name = "Serraria"
+description = "Entrega de madeira. Construa perto das árvores: menos caminhada e +10% de corte por nível."
+base_cost = {
+"wood": 60
+}
+max_count = 6
+order = 3
+build_time = 14.0
+dropoff = PackedStringArray("wood")
+gather_bonus = 0.1
+trains = PackedStringArray()
+perks = {
+4: "Serra d'água",
+7: "Mestres lenhadores"
+}

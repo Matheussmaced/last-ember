@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1_oico5"]
+
+[resource]
+script = ExtResource("1_oico5")
+id = "wolf"
+display_name = "Lobo"
+speed = 2.5
+damage = 6.0
+attack_interval = 0.8
+behavior = "hunter"
+cost = 3
+min_wave = 2
+cycles = true

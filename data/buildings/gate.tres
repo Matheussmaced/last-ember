@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_data.gd" id="1_gp6gi"]
+
+[resource]
+script = ExtResource("1_gp6gi")
+id = "gate"
+display_name = "Portão"
+description = "Passagem para o seu povo; bloqueia inimigos."
+category = "Defesa"
+size = 1
+base_cost = {
+"stone": 4,
+"wood": 16
+}
+base_hp = 280.0
+order = 16
+build_time = 4.0
+dropoff = PackedStringArray()
+trains = PackedStringArray()
+perks = {
+4: "Portão de pedra",
+7: "Portão real"
+}

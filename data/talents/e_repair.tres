@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/talent_data.gd" id="1_jk7h7"]
+
+[resource]
+script = ExtResource("1_jk7h7")
+id = "e_repair"
+display_name = "Pedreiros"
+branch = "Engenheiro"
+tier = 2
+effect = "repair"
+value = 0.25
+requires = PackedStringArray("e_mason", "e_cost")
+description = "Repara 25% dos danos ao amanhecer"

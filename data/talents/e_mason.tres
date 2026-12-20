@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/talent_data.gd" id="1_18b77"]
+
+[resource]
+script = ExtResource("1_18b77")
+id = "e_mason"
+display_name = "Alvenaria"
+branch = "Engenheiro"
+effect = "wall_hp"
+value = 0.2
+requires = PackedStringArray()
+description = "+20% vida de muralhas e portões"

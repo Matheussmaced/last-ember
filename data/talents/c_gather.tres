@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/talent_data.gd" id="1_ovy75"]
+
+[resource]
+script = ExtResource("1_ovy75")
+id = "c_gather"
+display_name = "Mãos Calejadas"
+branch = "Colono"
+max_rank = 5
+effect = "gather"
+value = 0.2
+requires = PackedStringArray()
+description = "+20% velocidade de coleta de todos"

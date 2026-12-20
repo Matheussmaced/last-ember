@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1_up0bl"]
+
+[resource]
+script = ExtResource("1_up0bl")
+id = "elder_golem"
+display_name = "Golem Ancião"
+hp = 1500.0
+speed = 0.6
+damage = 55.0
+attack_interval = 2.2
+attack_range = 1.4
+structure_multiplier = 3.0
+armor = 9.0
+behavior = "siege"
+area_radius = 2.2
+cost = 60
+min_wave = 10
+xp = 300
+gold = 100
+boss = true

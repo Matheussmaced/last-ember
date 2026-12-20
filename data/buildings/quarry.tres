@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_data.gd" id="1_4tlcg"]
+
+[resource]
+script = ExtResource("1_4tlcg")
+id = "quarry"
+display_name = "Mina"
+description = "Entrega de pedra, ferro e ouro. +10% de mineração por nível."
+base_cost = {
+"stone": 10,
+"wood": 60
+}
+max_count = 6
+order = 4
+build_time = 16.0
+dropoff = PackedStringArray("stone", "iron", "gold")
+gather_bonus = 0.1
+trains = PackedStringArray()
+perks = {
+4: "Trilhos",
+7: "Galeria profunda"
+}

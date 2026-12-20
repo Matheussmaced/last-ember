@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1_78eln"]
+
+[resource]
+script = ExtResource("1_78eln")
+id = "barbarian"
+display_name = "Bárbaro"
+hp = 120.0
+speed = 1.6
+damage = 17.0
+structure_multiplier = 2.0
+behavior = "siege"
+cost = 10
+min_wave = 9
+xp = 18
+gold = 5

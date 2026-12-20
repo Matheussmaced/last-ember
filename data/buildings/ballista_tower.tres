@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_data.gd" id="1_dvjx6"]
+
+[resource]
+script = ExtResource("1_dvjx6")
+id = "ballista_tower"
+display_name = "Balista"
+description = "Dardo pesado de longo alcance que ignora armadura. Ótima contra blindados e chefes."
+category = "Defesa"
+base_cost = {
+"stone": 25,
+"wood": 55
+}
+base_hp = 320.0
+order = 10
+build_time = 13.0
+damage = 34.0
+attack_range = 9.5
+attack_interval = 2.3
+projectile = "bolt"
+dropoff = PackedStringArray()
+trains = PackedStringArray()
+perks = {
+4: "Dardo reforçado",
+7: "Atordoa o alvo",
+10: "Dois dardos"
+}

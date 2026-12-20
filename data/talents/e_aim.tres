@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/talent_data.gd" id="1_u38oh"]
+
+[resource]
+script = ExtResource("1_u38oh")
+id = "e_aim"
+display_name = "Balística"
+branch = "Engenheiro"
+max_rank = 5
+effect = "tower_dmg"
+value = 0.08
+requires = PackedStringArray()
+description = "+8% dano das torres e tropas"

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_87keo"]
+
+[resource]
+script = ExtResource("1_87keo")
+id = "iron"
+display_name = "Ferro"
+description = "Minério usado em torres avançadas."
+rarity = "incomum"

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/talent_data.gd" id="1_xee2l"]
+
+[resource]
+script = ExtResource("1_xee2l")
+id = "e_fort"
+display_name = "Fortificação"
+branch = "Engenheiro"
+tier = 3
+effect = "building_hp"
+value = 0.12
+requires = PackedStringArray("e_speed", "e_repair")
+description = "+12% vida das construções"

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unit_data.gd" id="1_ge46f"]
+
+[resource]
+script = ExtResource("1_ge46f")
+id = "guerreiro"
+display_name = "Guerreiro"
+description = "Linha de frente resistente."
+hp = 130.0
+damage = 13.0
+armor = 3.0
+cost = {
+"food": 40,
+"gold": 12
+}
+order = 1

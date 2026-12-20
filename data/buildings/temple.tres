@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_data.gd" id="1_u2q6t"]
+
+[resource]
+script = ExtResource("1_u2q6t")
+id = "temple"
+display_name = "Templo"
+description = "Regenera construções e unidades da vila. Requer o talento Fé da Vila."
+base_cost = {
+"gold": 40,
+"stone": 120,
+"wood": 80
+}
+max_count = 1
+required_hall = 2
+required_talent = "c_temple"
+order = 8
+build_time = 28.0
+dropoff = PackedStringArray()
+trains = PackedStringArray()
+perks = {
+4: "Bênção ampla",
+7: "Milagre"
+}

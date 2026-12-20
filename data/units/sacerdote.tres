@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unit_data.gd" id="1_0g87f"]
+
+[resource]
+script = ExtResource("1_0g87f")
+id = "sacerdote"
+display_name = "Sacerdote"
+description = "Cura aliados próximos."
+hp = 70.0
+speed = 2.3
+damage = 5.0
+attack_range = 4.0
+damage_type = "magic"
+projectile = "holy"
+heal = 6.0
+cost = {
+"food": 45,
+"gold": 25
+}
+train_time = 16.0
+required_level = 3
+order = 4

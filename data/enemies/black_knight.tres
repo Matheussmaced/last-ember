@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1_ye2dh"]
+
+[resource]
+script = ExtResource("1_ye2dh")
+id = "black_knight"
+display_name = "Cavaleiro Negro"
+hp = 900.0
+speed = 1.3
+damage = 34.0
+attack_interval = 1.4
+attack_range = 1.2
+structure_multiplier = 2.0
+armor = 5.0
+area_radius = 1.4
+cost = 40
+min_wave = 5
+xp = 180
+gold = 60
+boss = true

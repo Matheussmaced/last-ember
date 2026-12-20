@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_data.gd" id="1_y8cv6"]
+
+[resource]
+script = ExtResource("1_y8cv6")
+id = "barracks"
+display_name = "Quartel"
+description = "Treina tropas que você comanda. Cada tropa ocupa uma vaga de moradia."
+size = 3
+base_cost = {
+"stone": 50,
+"wood": 90
+}
+base_hp = 420.0
+max_count = 2
+order = 6
+build_time = 24.0
+dropoff = PackedStringArray()
+trains = PackedStringArray("guerreiro", "arqueiro", "mago", "sacerdote")
+perks = {
+2: "Arqueiros",
+3: "Magos e sacerdotes",
+5: "Tropas +20% de vida"
+}

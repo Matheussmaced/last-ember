@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/talent_data.gd" id="1_bnowi"]
+
+[resource]
+script = ExtResource("1_bnowi")
+id = "g_wise"
+display_name = "Veterano"
+tier = 3
+effect = "xp"
+value = 0.1
+requires = PackedStringArray("g_cleave", "g_regen")
+description = "+10% experiência"

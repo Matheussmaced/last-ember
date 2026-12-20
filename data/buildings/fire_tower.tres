@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_data.gd" id="1_imxoy"]
+
+[resource]
+script = ExtResource("1_imxoy")
+id = "fire_tower"
+display_name = "Torre de Fogo"
+description = "Incendeia um grupo: o fogo continua queimando. Atinge voadores."
+category = "Defesa"
+base_cost = {
+"iron": 8,
+"stone": 50,
+"wood": 40
+}
+base_hp = 280.0
+required_hall = 2
+order = 12
+build_time = 17.0
+damage = 9.0
+attack_range = 6.0
+attack_interval = 1.6
+damage_type = "magic"
+splash = 1.2
+projectile = "flame"
+dropoff = PackedStringArray()
+trains = PackedStringArray()
+perks = {
+4: "Brasas longas",
+7: "Labaredas largas",
+10: "Fogo de dragão"
+}

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1_60i0k"]
+
+[resource]
+script = ExtResource("1_60i0k")
+id = "demon"
+display_name = "Demônio"
+hp = 210.0
+speed = 1.5
+damage = 24.0
+attack_interval = 1.5
+attack_range = 3.2
+projectile = "fireball"
+damage_type = "magic"
+magic_resist = 0.3
+flying = true
+cost = 18
+min_wave = 16
+xp = 34
+gold = 10

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/talent_data.gd" id="1_w3kk3"]
+
+[resource]
+script = ExtResource("1_w3kk3")
+id = "c_temple"
+display_name = "Fé da Vila"
+branch = "Colono"
+tier = 2
+max_rank = 1
+effect = "unlock_temple"
+value = 1.0
+requires = PackedStringArray("c_yield", "c_loot")
+description = "Desbloqueia o Templo"

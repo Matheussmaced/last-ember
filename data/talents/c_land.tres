@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/talent_data.gd" id="1_vyl5q"]
+
+[resource]
+script = ExtResource("1_vyl5q")
+id = "c_land"
+display_name = "Pioneiro"
+branch = "Colono"
+tier = 2
+effect = "build_radius"
+value = 2.0
+requires = PackedStringArray("c_pack", "c_loot")
+description = "+2 raio de construção"

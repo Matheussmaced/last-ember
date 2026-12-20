@@ -1,0 +1,142 @@
+{
+	"arqueiro": {
+		"frames": 9,
+		"h": 48,
+		"w": 60
+	},
+	"assassino": {
+		"frames": 9,
+		"h": 48,
+		"w": 60
+	},
+	"barbarian": {
+		"frames": 4,
+		"h": 52,
+		"w": 77
+	},
+	"bat": {
+		"frames": 4,
+		"h": 33,
+		"w": 65
+	},
+	"black_knight": {
+		"frames": 1,
+		"h": 105,
+		"w": 127
+	},
+	"campones": {
+		"frames": 9,
+		"h": 48,
+		"w": 60
+	},
+	"construtor": {
+		"frames": 9,
+		"h": 48,
+		"w": 60
+	},
+	"dark_archer": {
+		"frames": 5,
+		"h": 49,
+		"w": 58
+	},
+	"dark_mage": {
+		"frames": 6,
+		"h": 46,
+		"w": 52
+	},
+	"demon": {
+		"frames": 6,
+		"h": 49,
+		"w": 64
+	},
+	"dragon": {
+		"frames": 1,
+		"h": 116,
+		"w": 229
+	},
+	"elder_golem": {
+		"frames": 1,
+		"h": 114,
+		"w": 175
+	},
+	"goblin": {
+		"frames": 6,
+		"h": 42,
+		"w": 51
+	},
+	"golem": {
+		"frames": 4,
+		"h": 51,
+		"w": 72
+	},
+	"guerreira": {
+		"frames": 9,
+		"h": 48,
+		"w": 60
+	},
+	"guerreiro": {
+		"frames": 9,
+		"h": 48,
+		"w": 60
+	},
+	"lenhador": {
+		"frames": 9,
+		"h": 48,
+		"w": 60
+	},
+	"lich": {
+		"frames": 1,
+		"h": 114,
+		"w": 155
+	},
+	"mago": {
+		"frames": 9,
+		"h": 48,
+		"w": 60
+	},
+	"minerador": {
+		"frames": 9,
+		"h": 48,
+		"w": 60
+	},
+	"orc": {
+		"frames": 4,
+		"h": 47,
+		"w": 69
+	},
+	"sacerdote": {
+		"frames": 9,
+		"h": 48,
+		"w": 60
+	},
+	"skeleton": {
+		"frames": 4,
+		"h": 43,
+		"w": 55
+	},
+	"slime": {
+		"frames": 5,
+		"h": 37,
+		"w": 46
+	},
+	"spectral": {
+		"frames": 6,
+		"h": 49,
+		"w": 51
+	},
+	"spider": {
+		"frames": 4,
+		"h": 50,
+		"w": 77
+	},
+	"wolf": {
+		"frames": 4,
+		"h": 44,
+		"w": 67
+	},
+	"zombie": {
+		"frames": 6,
+		"h": 46,
+		"w": 43
+	}
+}

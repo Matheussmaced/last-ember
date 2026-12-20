@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_data.gd" id="1_6kl81"]
+
+[resource]
+script = ExtResource("1_6kl81")
+id = "cannon_tower"
+display_name = "Torre de Canhão"
+description = "Grande dano em área. Não atinge voadores. Consome 4 de comida por noite."
+category = "Defesa"
+base_cost = {
+"iron": 20,
+"stone": 70,
+"wood": 60
+}
+base_hp = 380.0
+required_hall = 2
+order = 14
+build_time = 22.0
+damage = 32.0
+attack_range = 7.0
+attack_interval = 2.4
+splash = 1.6
+projectile = "ball"
+upkeep_food = 4
+dropoff = PackedStringArray()
+trains = PackedStringArray()
+perks = {
+4: "Pólvora forte",
+7: "Atordoamento",
+10: "Canhão duplo"
+}
