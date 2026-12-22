@@ -36,8 +36,10 @@ static func round_button(icon_id: String, tip: String, action: Callable) -> Text
 	b.tooltip_text = tip
 	b.focus_mode = Control.FOCUS_NONE
 	b.pressed.connect(action)
-	var i := picture(Db.tex(icon_id), 12)
-	i.position = Vector2(6, 6)
+	var tex := Db.tex(icon_id)
+	var n := 16 if tex and tex.get_width() >= 16 else 12
+	var i := picture(tex, n)
+	i.position = Vector2(12 - n / 2, 12 - n / 2)
 	b.add_child(i)
 	return b
 

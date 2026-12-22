@@ -18,13 +18,17 @@ O nome vem da ideia central: a vila é a última brasa, e é preciso mantê-la a
 
 ![Janela da próxima noite](docs/img/proxima-noite.png)
 
-**O explorador.** O personagem principal é um boneco comum, personalizável, que não luta. Ele corre o mapa, recolhe o que os monstros deixam, conversa com moradores, pesca, senta, arma barraca e chama os heróis quando vê um inimigo.
+**O explorador.** O personagem principal é um andarilho com mochila, com 18 aparências para escolher (lenços, chapéus, capuzes e mantos), e não luta. Ele corre o mapa, recolhe o que os monstros deixam, conversa com moradores, pesca, descansa, arma barraca e chama os heróis quando vê um inimigo.
 
 ![Criação do personagem](docs/img/personagem.png)
 
-**Moradores e vilas.** Os moradores trabalham sozinhos ou obedecem às suas ordens (coletar, construir, lavrar, lutar). A vila cresce de povoado a aldeia e além, e você pode fundar novas vilas em outros pontos do continente.
+**Moradores e vilas.** A partida começa com 2 moradores. Cada casa abriga 1 morador no nível 1 e ganha uma vaga por nível, até 4. Na casa você chama um novo morador, que chega andando de fora da vila depois de um tempo. Os moradores trabalham sozinhos ou obedecem às suas ordens (coletar, construir, lavrar, lutar). A vila cresce de acampamento a capital, e você pode fundar novas vilas em outros pontos do continente.
 
-**Heróis.** Aldeões podem ser promovidos a heróis, com classe, nível, pontos de atributo, arma, armadura e amuleto. Uma barra à direita permite selecionar um ou vários heróis rapidamente e mandá-los atacar.
+**Prefeito.** O explorador também é o prefeito: o título sobe com a vila, ele discursa na praça uma vez por dia e escolhe decretos (impostos, mutirão, festa, guarda noturna e outros), cada um com uma vantagem e um custo.
+
+**Mundo.** A semente decide onde a vila nasce: vale verde, gelo, deserto, selva ou pântano, cada um favorecendo e prejudicando recursos diferentes.
+
+**Heróis.** Heróis são chamados ao Quartel e chegam andando de fora da vila, com classe, nível, pontos de atributo e oito encaixes de equipamento (elmo, ombreiras, peitoral, luvas, arma, botas, anel e amuleto), cada peça com sprite e raridade. Uma barra à direita permite selecionar um ou vários heróis rapidamente e mandá-los atacar.
 
 **Torres e defesa.** São seis torres (arqueiros, balista, gelo, fogo, magos e canhão), além de muralhas e portões. Torres, muralhas e portões podem ser colocados em qualquer lugar já explorado. Cada torre tem 10 níveis, e cada nível muda o desenho, com uma janela que mostra o que melhorou.
 
@@ -67,7 +71,7 @@ Prefira uma pasta de caminho curto, por causa do limite de 260 caracteres do Win
 | Botão direito | dar ordem: andar, coletar, construir, lavrar, atacar |
 | WASD / mouse | andar com o explorador / direção do olhar |
 | R / Q | chamar um herói contra o inimigo (sob o mouse ou o mais próximo) / poção |
-| K | heróis: promover aldeões, evoluir e equipar |
+| K | heróis: chamar ao Quartel, evoluir e equipar |
 | Tab / Shift+Tab | selecionar todos os heróis / mandá-los atacar (a barra de retratos fica à direita) |
 | P | mostrar por onde os monstros vêm esta noite |
 | J / Y | comprar montaria / montar e desmontar |
@@ -76,6 +80,8 @@ Prefira uma pasta de caminho curto, por causa do limite de 260 caracteres do Win
 | Setas, botão do meio, bordas da tela | mover a câmera |
 | Roda do mouse / Espaço | zoom / voltar ao herói |
 | Z | próximo morador parado |
+| L | pausar e continuar (a câmera segue livre) |
+| + | velocidade do jogo: x1, x2, x3 |
 | Ctrl+1 a 9 / 1 a 9 | criar grupo / selecionar grupo |
 | B V M I C T F H | construir, vilas, mapa, mochila, herói, talentos, forja, ajuda |
 | N | ver a próxima onda e anoitecer |

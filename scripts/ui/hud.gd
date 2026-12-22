@@ -10,7 +10,7 @@ var pop_label: Label
 var clock: Label
 var clock_icon: TextureRect
 var day_bar: ProgressBar
-var night_button: Button
+var night_button: TextureButton
 var hp_bar: ProgressBar
 var xp_bar: ProgressBar
 var name_label: Label
@@ -29,6 +29,37 @@ var selection: PanelContainer
 var hero_bar: HeroBar
 var selection_box: HBoxContainer
 var selection_key := ""
+var clock_time: Label
+var pause_button: TextureButton
+var speed_button: TextureButton
+var speed_label: Label
+var clock_panel: PanelContainer
+var last_speed := 1
+var task_box: PanelContainer
+var task_title: Label
+var task_how: Label
+var task_bar: ProgressBar
+var task_count: Label
+var task_go: Button
+var task_key := ""
+var tip_box: PanelContainer
+var map_panel: PanelContainer
+var tip_text: Label
+var tip_timer := 45.0
+var tip_index := 0
+var tip_closed := false
+const TIPS := [
+	"Use o botão Construir para expandir a vila.",
+	"Cada casa abriga mais moradores a cada nível, até 4.",
+	"Antes de anoitecer, toque o sino para ver de onde vêm os monstros.",
+	"Melhorar o Centro da Vila libera prédios e níveis novos.",
+	"Heróis são chamados no Quartel e chegam andando.",
+	"Arraste com o mouse para selecionar vários moradores.",
+	"Na Prefeitura você decreta impostos, mutirões e festas.",
+	"Recursos em volta da vila brotam de novo com o tempo.",
+	"Clique com o botão direito para mandar a seleção andar ou coletar.",
+	"Equipamentos dos heróis ficam no baú, em Heróis (K).",
+]
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -38,7 +69,8 @@ func _ready() -> void:
 	_clock_corner()
 	_buttons()
 	var map := Minimap.new(ui.world, Vector2(128, 64))
-	_place(_panel(map, Vector2(6, 6)), Control.PRESET_BOTTOM_RIGHT)
+	map_panel = _panel(map, Vector2(6, 6))
+	_place(map_panel, Control.PRESET_BOTTOM_RIGHT)
 	hint = UI.label("")
 	hint_box = PanelContainer.new()
 	hint_box.add_theme_stylebox_override("panel", UITheme.box("card", 4, Vector2(8, 3)))
@@ -126,29 +158,126 @@ func _resource_strip() -> void:
 	_place(_panel(res, Vector2(11, 6), "pill"), Control.PRESET_CENTER_TOP)
 
 func _clock_corner() -> void:
-	clock_icon = UI.icon("ui/i_sun", 12)
+	clock_icon = UI.icon("ui/i_sun", 16)
 	clock = UI.label("")
+	clock_time = UI.label("", UITheme.DIM)
 	day_bar = UI.bar(70, "gold")
-	night_button = UI.button("", func(): ui.open("prepare"), true, "Ver a próxima onda e anoitecer (N)", "ui/i_bell")
-	var route_button := UI.button("", func(): ui.toggle_routes(), true, "Rota dos monstros: mostra por onde vêm esta noite (P)", "ui/i_map")
-	_place(_panel(UI.row([clock_icon, UI.column([clock, day_bar], 1), route_button, night_button], 5), Vector2(9, 6)), Control.PRESET_TOP_RIGHT)
+	pause_button = UI.round_button("ui/i_pause", "Pausar / continuar (L)", func(): _toggle_pause())
+	speed_button = UI.round_button("ui/i_fast", "Velocidade do jogo: x1, x2, x3 (+)", func(): _cycle_speed())
+	speed_label = _corner(speed_button, "x1")
+	night_button = UI.round_button("ui/i_bell", "Ver a próxima onda e anoitecer (N)", func(): ui.open("prepare"))
+	var route_button := UI.round_button("ui/i_map", "Rota dos monstros: mostra por onde vêm esta noite (P)", func(): ui.toggle_routes())
+	var top := UI.row([clock_icon, UI.column([UI.row([clock, clock_time], 6), day_bar], 1)], 5)
+	var controls := UI.row([pause_button, speed_button, route_button, night_button], 3)
+	controls.alignment = BoxContainer.ALIGNMENT_END
+	clock_panel = _panel(UI.column([top, controls], 3), Vector2(9, 6))
+	_place(clock_panel, Control.PRESET_TOP_RIGHT)
+
+func _toggle_pause() -> void:
+	var w := ui.world
+	if w.speed == 0:
+		w.speed = last_speed
+	else:
+		last_speed = w.speed
+		w.speed = 0
+	ui.toast("Jogo pausado. A câmera continua livre." if w.speed == 0 else "Jogo continua.")
+
+func _cycle_speed() -> void:
+	var w := ui.world
+	w.speed = 1 if w.speed >= 3 or w.speed == 0 else w.speed + 1
+	last_speed = w.speed
+
+## Hora do dia para o relógio: o dia vai das 06:00 às 18:00.
+func _clock_text(w: World) -> String:
+	var total := float(Game.settings.day_seconds)
+	var m := int(360.0 + clampf(1.0 - w.time_left / total, 0.0, 1.0) * 720.0)
+	return "%02d:%02d" % [m / 60, m % 60 - (m % 60) % 5]
 
 func _buttons() -> void:
 	hero_bar = HeroBar.new(ui)
 	add_child(hero_bar)
 	var bar := UI.column([], 2)
-	for a in [["build", "Construir (B)"], ["village", "Vilas (V)"], ["map", "Mapa (M)"], ["bag", "Mochila (I)"], ["hero", "Explorador (C)"], ["people", "Heróis da vila (K)"], ["horse", "Montaria (J compra, Y monta)"], ["talents", "Talentos (T)"], ["menu", "Menu (Esc)"]]:
-		var target: String = {"bag": "inventory", "hero": "character", "people": "heroes", "horse": "stable", "menu": "pause"}.get(a[0], a[0])
-		var b := UI.round_button("ui/i_" + a[0], a[1], func(): ui.open(target))
+	for a in [["build", "Construir", "B", "build"], ["village", "Vilas", "V", "village"], ["heroes", "Heróis", "K", "heroes"], ["bag", "Mochila", "I", "inventory"],
+			["hero", "Explorador", "C", "character"], ["talents", "Talentos", "T", "talents"], ["horse", "Montaria", "J", "stable"], ["map", "Mapa", "M", "map"], ["menu", "Menu", "Esc", "pause"]]:
+		var target: String = a[3]
+		var b := UI.button(a[1], func(): ui.open(target), true, "%s (%s)" % [a[1], a[2]], "ui/i_" + a[0])
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.add_theme_constant_override("icon_max_width", 16)
+		b.add_theme_constant_override("h_separation", 5)
+		b.custom_minimum_size = Vector2(98, 21)
+		b.add_theme_stylebox_override("normal", UITheme.box("card", 4, Vector2(5, 2)))
+		b.add_theme_stylebox_override("hover", UITheme.box("card_on", 4, Vector2(5, 2)))
+		b.add_theme_stylebox_override("pressed", UITheme.box("card_on", 4, Vector2(5, 2)))
+		b.add_theme_color_override("font_color", UITheme.PARCH)
+		b.add_theme_color_override("font_hover_color", UITheme.GOLD)
+		b.add_theme_color_override("font_pressed_color", UITheme.GOLD)
+		var key := UI.label(a[2], UITheme.DIM)
+		key.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
+		key.offset_left = -24
+		key.offset_right = -5
+		key.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		key.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		key.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(key)
 		bar.add_child(b)
-		if a[0] in ["hero", "talents", "village", "people"]:
-			badges[a[0]] = _corner(b, "!")
+		var badge_id: String = {"heroes": "people"}.get(a[0], a[0])
+		if badge_id in ["hero", "talents", "village", "people"]:
+			var dot := UI.label("!", UITheme.INK)
+			var box := StyleBoxFlat.new()
+			box.bg_color = UITheme.GOLD
+			box.set_corner_radius_all(2)
+			box.content_margin_left = 3
+			box.content_margin_right = 3
+			dot.add_theme_stylebox_override("normal", box)
+			dot.position = Vector2(90, -3)
+			dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.add_child(dot)
+			badges[badge_id] = dot
 	add_child(bar)
-	bar.position = Vector2(5, 70)
+	bar.position = Vector2(5, 66)
 	idle_button = UI.round_button("ui/i_idle", "Moradores parados: ir até o próximo (Z)", func(): ui.next_idle())
 	idle_label = _corner(idle_button, "")
 	add_child(idle_button)
 	idle_button.position = Vector2(114, 42)
+	_task_panel()
+	_tip_card()
+
+## Painel de tarefas: a meta atual, como fazer, o progresso e um atalho.
+func _task_panel() -> void:
+	task_title = UI.label("", UITheme.PARCH)
+	task_how = UI.para("", 118, UITheme.DIM)
+	task_bar = UI.bar(118, "gold")
+	task_count = UI.label("", UITheme.GOLD)
+	var head := UI.row([UI.icon("ui/i_task", 16), UI.label("Tarefa", UITheme.GOLD)], 4)
+	task_go = UI.button("Mostrar", func(): TaskGuide.act(ui, Game.tasks_done), true, "Leva você ao lugar certo")
+	var body := UI.column([head, task_title, task_how, UI.row([task_bar, task_count], 4), task_go], 2)
+	task_go.size_flags_horizontal = Control.SIZE_SHRINK_END
+	task_box = _panel(body, Vector2(8, 6))
+	add_child(task_box)
+
+## Dica no canto: muda sozinha, some com o X e respeita "Mostrar dicas" nas configurações.
+func _tip_card() -> void:
+	tip_text = UI.para("", 150, UITheme.PARCH)
+	var close := UI.button("", func():
+		tip_closed = true
+		tip_box.visible = false, true, "Esconder dicas por agora", "ui/i_cross")
+	close.add_theme_constant_override("icon_max_width", 10)
+	close.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	tip_box = _panel(UI.row([UI.icon("ui/i_tip", 16), UI.column([UI.label("Dica", UITheme.GOLD), tip_text], 1), close], 5), Vector2(8, 6))
+	add_child(tip_box)
+	_next_tip()
+
+func _next_tip() -> void:
+	var w := ui.world
+	var pool: Array[String] = []
+	if w and w.units.idle_villagers().size() > 0:
+		pool.append("Há moradores parados. Aperte Z para achar um e mande-o coletar.")
+	if w and w.villages.population() >= w.villages.total_housing():
+		pool.append("Todas as vagas estão ocupadas. Melhore as casas ou construa mais.")
+	pool.append_array(TIPS)
+	tip_text.text = pool[0] if pool.size() > TIPS.size() and randf() < 0.6 else TIPS[tip_index % TIPS.size()]
+	tip_index += 1
+	tip_timer = 45.0
 
 func _process(_delta: float) -> void:
 	var w := ui.world
@@ -178,6 +307,49 @@ func _process(_delta: float) -> void:
 		day_bar.max_value = Game.settings.day_seconds
 		day_bar.value = w.time_left
 	night_button.visible = not w.is_night
+	clock_time.text = "" if w.is_night else _clock_text(w)
+	pause_button.get_child(0).texture = Db.tex("ui/i_play" if w.speed == 0 else "ui/i_pause")
+	speed_label.text = "x%d" % maxi(1, w.speed if w.speed > 0 else last_speed)
+	hero_bar.top = clock_panel.position.y + clock_panel.size.y + 4.0
+	clock.add_theme_color_override("font_color", UITheme.DIM if w.speed == 0 else UITheme.PARCH)
+	if w.speed == 0 and not w.is_night:
+		clock_time.text = "pausado"
+	# Tarefa atual
+	TaskGuide.check(w)
+	task_box.visible = not TaskGuide.done()
+	if task_box.visible:
+		var i := Game.tasks_done
+		var t: Array = TaskGuide.TASKS[i]
+		var have := mini(TaskGuide.have(w, i), int(t[2]))
+		var tk := "%d|%d" % [i, have]
+		if tk != task_key:
+			task_key = tk
+			task_title.text = t[0]
+			task_how.text = t[1]
+			task_bar.max_value = t[2]
+			task_bar.value = have
+			task_count.text = "%d/%d" % [have, t[2]]
+			task_box.size = Vector2.ZERO
+		var top := hero_bar.position.y + (hero_bar.size.y + 4.0 if hero_bar.visible else 0.0)
+		task_box.position = Vector2(size.x - task_box.size.x - 4.0, top)
+		# sem espaço até o minimapa: esconde o "como fazer" e, se ainda faltar, o painel inteiro
+		var space := map_panel.position.y - 4.0 - top
+		var tall := task_box.get_combined_minimum_size().y
+		if task_how.visible and tall > space:
+			task_how.visible = false
+			task_go.visible = false
+			task_box.size = Vector2.ZERO
+		elif not task_how.visible and tall + 60.0 < space:
+			task_how.visible = true
+			task_go.visible = true
+			task_box.size = Vector2.ZERO
+		task_box.visible = task_box.get_combined_minimum_size().y <= space
+	# Dica
+	tip_timer -= _delta * float(maxi(1, w.speed))
+	if tip_timer <= 0.0:
+		_next_tip()
+	tip_box.visible = Game.settings.get("show_hints", true) and not tip_closed and not selection.visible and w.build_id == ""
+	tip_box.position = Vector2(5, size.y - tip_box.size.y - 5)
 	var s := Game.stats
 	var hero := w.units.hero
 	name_label.text = Game.look.name if hero.alive else "Volta em %d s" % int(ceil(w.units.respawn))
@@ -242,7 +414,7 @@ func _refresh_selection() -> void:
 		return
 	var key := ""
 	if b:
-		key = "b%d|%d|%d|%d|%s|%s|%d|%d|%d|%s" % [b.get_instance_id(), b.level, int(b.hp), int(b.progress * 50), b.ruined, w.is_night, Game.stock.amounts.hash(), b.queue.size(), int(b.train_left), w.villages.shelter_on]
+		key = "b%d|%d|%d|%d|%s|%s|%d|%d|%d|%s" % [b.get_instance_id(), b.level, int(b.hp), int(b.progress * 50), b.ruined, w.is_night, Game.stock.amounts.hash(), b.queue.size(), int(b.train_left) * 1000 + int(b.upgrade_left), w.villages.shelter_on]
 		if b.data.id == "farm":
 			key += str(w.units.farmers(b))
 	else:
@@ -322,7 +494,7 @@ func _show_building(b: Building) -> void:
 		var s: Dictionary = w.combat.tower_stats(b)
 		facts.append("Dano %d%s  Alcance %.1f" % [int(s.damage), " ×%d" % s.shots if s.shots > 1 else "", s.range])
 	if d.housing > 0:
-		facts.append("Vagas: %d" % (d.housing + d.housing_per_level * (b.level - 1)))
+		facts.append("Vagas: %d%s" % [w.buildings.housing_of(b), " (máx. %d)" % d.housing_cap if d.housing_cap < 99 and w.buildings.housing_of(b) < d.housing_cap else ""])
 	if d.id == "town_hall":
 		facts.append("Habitantes: %d/%d" % [w.villages.population(b.village), b.village.housing])
 	if d.id == "town_hall":
@@ -351,12 +523,24 @@ func _show_building(b: Building) -> void:
 			pic.modulate = Color.WHITE if err == "" else Color(0.5, 0.5, 0.55)
 			cell.add_child(pic)
 			list.add_child(cell)
-		var q := "Treinar" if b.queue.is_empty() else "%s: %d s (fila %d)" % [Db.units[b.queue[0]].display_name, int(b.train_left) + 1, b.queue.size()]
+		var q := "Treinar (as tropas chegam andando)" if b.queue.is_empty() else "%s chega em %d s (fila %d)" % [BuildingManager.queue_name(b.queue[0]), int(b.train_left) + 1, b.queue.size()]
 		selection_box.add_child(UI.column([UI.label(q, UITheme.DIM), list], 2))
+	if d.housing > 0 and not b.ruined:
+		var err := w.buildings.call_error(b)
+		var wait := "" if b.queue.is_empty() else ("Chega em %d s" % (int(b.train_left) + 1) if not w.is_night else "Espera o dia para viajar")
+		var call := UI.button("Chamar morador", func(): _do(w.buildings.try_call(b)), err == "", ("Custo: %d de comida. Leva uns %d s: ele vem andando de fora da vila." % [VillageManager.FOOD_PER_VILLAGER, int(w.buildings.queue_time(b, "villager"))]) + ("\n" + err if err != "" else ""), "icon_food")
+		selection_box.add_child(UI.column([call, UI.label(wait, UITheme.DIM)] if wait != "" else [call], 2))
 	var acts := UI.column([], 2)
-	if not b.ruined and b.level < d.max_level:
+	if b.upgrade_left > 0.0 and not b.ruined:
+		var ub := UI.bar(96, "gold")
+		ub.max_value = b.upgrade_total
+		ub.value = b.upgrade_total - b.upgrade_left
+		acts.add_child(UI.label("Melhorando para Nv %d" % (b.level + 1), UITheme.GOLD))
+		acts.add_child(ub)
+		acts.add_child(UI.label("Faltam %d s" % (int(b.upgrade_left) + 1), UITheme.DIM))
+	elif not b.ruined and b.level < d.max_level:
 		var err := w.buildings.upgrade_error(b)
-		acts.add_child(UI.button("Melhorar", func(): _do(w.buildings.try_upgrade(b)), err == "", "\n".join(PackedStringArray([err, next]).slice(0 if err != "" else 1)), "ui/i_up"))
+		acts.add_child(UI.button("Melhorar", func(): _do(w.buildings.try_upgrade(b)), err == "", "\n".join(PackedStringArray([err, next, "Leva %d s." % int(w.buildings.upgrade_time(b))]).slice(0 if err != "" else 1)), "ui/i_up"))
 		acts.add_child(UI.cost(w.buildings.upgrade_cost(b)))
 	if b.ruined or b.hp < b.max_hp() - 0.5:
 		acts.add_child(UI.button("Reconstruir" if b.ruined else "Reparar", func(): _do(w.buildings.try_repair(b)), true, "Custo: " + ResourceStock.cost_text(w.buildings.repair_cost(b)), "ui/i_repair"))
@@ -378,9 +562,28 @@ func _show_building(b: Building) -> void:
 			if w.is_night:
 				if w.villages.shelter_on: w.villages.call_to_shelter()
 				else: w.villages.release_all()))
-	elif not w.is_night:
-		side.add_child(UI.round_button("ui/i_cross", "Demolir (devolve parte do custo)", func(): _demolish(b)))
 	selection_box.add_child(side)
+	var close := UI.round_button("ui/i_cross", "Fechar (Esc)", func(): w.select_building(null))
+	close.size_flags_horizontal = Control.SIZE_SHRINK_END
+	var ends := UI.column([close], 4)
+	ends.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if d.id != "town_hall" and not w.is_night:
+		var sure := armed == b
+		var dem := UI.button("Confirmar?" if sure else "Demolir", func():
+			if armed == b:
+				armed = null
+				_demolish(b)
+			else:
+				armed = b
+				ui.toast("Clique em \"Confirmar?\" para derrubar. Devolve parte do custo.")
+				selection_key = "", true, "Derruba a construção (pede confirmação)")
+		if sure:
+			dem.add_theme_color_override("font_color", Color("ff8a7a"))
+		ends.add_child(dem)
+	selection_box.add_child(ends)
+
+## Demolir pede um segundo clique na mesma construção.
+var armed: Building
 
 func _demolish(b: Building) -> void:
 	var err := ui.world.buildings.demolish(b)

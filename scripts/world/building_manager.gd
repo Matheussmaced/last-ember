@@ -23,11 +23,16 @@ func count(id: String, v: Village = null, only_working := false) -> int:
 			n += 1
 	return n
 
+## Decreto "Guildas de ofício" na capital: obras e melhorias mais baratas.
+func _guilds() -> float:
+	var cap := world.villages.capital() if world.villages else null
+	return 0.8 if cap and cap.decrees.has("craft") else 1.0
+
 func build_cost(d: BuildingData) -> Dictionary:
-	return _scaled(d.base_cost, 1.0 - Game.stats.talents.total("build_cost"))
+	return _scaled(d.base_cost, (1.0 - Game.stats.talents.total("build_cost")) * _guilds())
 
 func upgrade_cost(b: Building) -> Dictionary:
-	var c := _scaled(b.data.base_cost, (0.8 + 0.6 * b.level) * (1.0 - Game.stats.talents.total("build_cost")))
+	var c := _scaled(b.data.base_cost, (0.8 + 0.6 * b.level) * (1.0 - Game.stats.talents.total("build_cost")) * _guilds())
 	if b.level >= 3 and not c.has("iron"):
 		c["iron"] = 4 * (b.level - 2)
 	return c
@@ -133,6 +138,8 @@ func upgrade_error(b: Building) -> String:
 		return "Repare antes de melhorar"
 	if b.progress < 1.0:
 		return "Em construção"
+	if b.upgrade_left > 0.0:
+		return "Já está melhorando"
 	if b.level >= b.data.max_level:
 		return "Nível máximo"
 	if b.data.id != "town_hall" and b.level >= hall_level(b.village) + 1:
@@ -147,6 +154,22 @@ func try_upgrade(b: Building) -> String:
 	if err != "":
 		return err
 	Game.stock.pay(upgrade_cost(b))
+	b.upgrade_total = upgrade_time(b)
+	b.upgrade_left = b.upgrade_total
+	Sound.play("hammer")
+	Events.message.emit("%s: melhoria para o nível %d começou (%d s)." % [b.data.display_name, b.level + 1, int(b.upgrade_total)])
+	return ""
+
+## Quanto tempo uma melhoria leva: cresce com o nível; o Centro demora mais.
+func upgrade_time(b: Building) -> float:
+	var t := 20.0 + 12.0 * b.level
+	if b.data.id == "town_hall":
+		t *= 1.6
+	return t / (1.15 if b.village and b.village.decrees.has("effort") else 1.0)
+
+## Fim da barra de melhoria: o nível sobe de verdade.
+func finish_upgrade(b: Building) -> void:
+	b.upgrade_left = 0.0
 	var before := facts(b)
 	b.level += 1
 	b.hp = b.max_hp()
@@ -156,7 +179,6 @@ func try_upgrade(b: Building) -> String:
 	changed(b)
 	Sound.play("upgrade")
 	Events.upgraded.emit(b, improvements(b, before))
-	return ""
 
 ## Números que uma melhoria pode mudar, na ordem em que são mostrados.
 func facts(b: Building) -> Dictionary:
@@ -227,8 +249,25 @@ func demolish(b: Building) -> String:
 		var refund := _scaled(b.data.base_cost, 0.5 * b.hp / b.max_hp() if b.progress >= 1.0 else 1.0)
 		for k in refund:
 			Game.stock.add(k, refund[k])
+	_refund_queue(b)
 	remove(b)
 	return ""
+
+## Quem ainda estava a caminho não vem mais: devolve o que foi pago.
+func _refund_queue(b: Building) -> void:
+	for id in b.queue:
+		var paid: Dictionary
+		if id == "villager":
+			paid = {"food": VillageManager.FOOD_PER_VILLAGER}
+		elif id.begins_with("hero:"):
+			paid = world.champions.cost()
+		elif Db.units.has(id):
+			paid = Db.units[id].cost
+		for k in paid:
+			Game.stock.add(k, paid[k])
+	if not b.queue.is_empty():
+		Events.message.emit("Chamados cancelados: o custo foi devolvido.")
+	b.queue.clear()
 
 func remove(b: Building) -> void:
 	list.erase(b)
@@ -272,6 +311,87 @@ func temple_power(v: Village) -> float:
 			return 1.0 + 0.5 * b.level
 	return 0.0
 
+## Vagas que esta construção oferece agora.
+func housing_of(b: Building) -> int:
+	return mini(b.data.housing + b.data.housing_per_level * (b.level - 1), b.data.housing_cap) if b.data.housing > 0 else 0
+
+const CALL_TIME := 24.0
+const HERO_TIME := 35.0
+
+## Segundos até chegar quem está na frente da fila.
+func queue_time(b: Building, id: String) -> float:
+	if id == "villager":
+		return CALL_TIME / world.life.growth_bonus(b.village) * (0.6 if b.village.decrees.has("doors") else 1.0)
+	if id.begins_with("hero:"):
+		return HERO_TIME
+	return Db.units[id].train_time
+
+static func queue_name(id: String) -> String:
+	if id == "villager":
+		return "Morador"
+	if id.begins_with("hero:"):
+		return HeroClass.CLASSES[id.substr(5)].name
+	return Db.units[id].display_name
+
+## Motivo para não chamar um morador nesta casa, ou "".
+func call_error(b: Building) -> String:
+	if housing_of(b) <= 0:
+		return "Aqui não mora ninguém"
+	if not b.working():
+		return "Termine a obra primeiro"
+	if b.queue.size() >= 2:
+		return "Já há moradores a caminho"
+	if world.villages.population(b.village) + world.villages.queued(b.village) >= b.village.housing:
+		return "Sem vaga: melhore ou construa casas"
+	if world.villages.population() >= World.MAX_POPULATION:
+		return "Reino cheio"
+	var price := {"food": VillageManager.FOOD_PER_VILLAGER}
+	if not Game.stock.can_pay(price):
+		return "Falta: " + Game.stock.missing_text(price)
+	return ""
+
+func try_call(b: Building) -> String:
+	var err := call_error(b)
+	if err != "":
+		return err
+	Game.stock.pay({"food": VillageManager.FOOD_PER_VILLAGER})
+	b.queue.append("villager")
+	if b.queue.size() == 1:
+		b.train_left = queue_time(b, "villager")
+	Sound.play("ready")
+	return ""
+
+## Quem foi chamado chega andando de fora da vila até a porta.
+func _arrive(b: Building, id: String) -> void:
+	var door := world.free_near(Vector2i(b.cell + Vector2i(b.data.size / 2, b.data.size)))
+	var from := far_point(b.village, door)
+	var u: Unit
+	if id.begins_with("hero:"):
+		var champ := Champions.fresh(id.substr(5))
+		u = world.champions.create(champ, from, b.village)
+		Events.message.emit("%s, %s, chegou à vila." % [champ.name, u.data.display_name.to_lower()])
+	else:
+		u = world.units.spawn(id, from, b.village)
+		Events.message.emit("Um morador chegou à vila." if id == "villager" else "%s chegou para lutar!" % Db.units[id].display_name)
+	world.units.order_move([u], Vector2(door))
+	if id == "villager":
+		u.job = Unit.Job.MOVE
+	Sound.play("ready")
+	Events.population_changed.emit()
+
+## Ponto alcançável fora da vila, de onde os recém-chegados vêm andando.
+func far_point(v: Village, door: Vector2i) -> Vector2i:
+	var c0 := Vector2i(v.center())
+	var a0 := randf() * TAU
+	for r in [22.0, 18.0, 14.0, 10.0]:
+		for k in 8:
+			var c := world.free_near(c0 + Vector2i(Vector2.from_angle(a0 + k * TAU / 8.0) * r))
+			if MapGenerator.inside(c) and not world.is_solid(c):
+				world.find_path(c, door)
+				if world.path_ok:
+					return c
+	return door
+
 func train_error(b: Building, id: String) -> String:
 	var u: UnitData = Db.units[id]
 	if b.level < u.required_level:
@@ -291,20 +411,25 @@ func try_train(b: Building, id: String) -> String:
 	Game.stock.pay(Db.units[id].cost)
 	b.queue.append(id)
 	if b.queue.size() == 1:
-		b.train_left = Db.units[id].train_time
+		b.train_left = queue_time(b, id)
 	return ""
 
 func tick(delta: float) -> void:
 	for b in list:
+		if b.upgrade_left > 0.0 and not b.ruined:
+			b.upgrade_left -= delta
+			if b.upgrade_left <= 0.0:
+				finish_upgrade(b)
 		if not b.queue.is_empty() and b.working():
+			# ninguém viaja à noite: o chamado espera o dia
+			if world.is_night:
+				continue
 			b.train_left -= delta
 			if b.train_left <= 0.0:
 				var id: String = b.queue.pop_front()
-				world.units.spawn(id, world.free_near(Vector2i(b.cell + Vector2i(b.data.size / 2, b.data.size))), b.village)
-				Sound.play("ready")
-				Events.message.emit("%s pronto para lutar!" % Db.units[id].display_name)
+				_arrive(b, id)
 				if not b.queue.is_empty():
-					b.train_left = Db.units[b.queue[0]].train_time
+					b.train_left = queue_time(b, b.queue[0])
 
 ## Manutenção ao anoitecer; torres sem comida disparam mais devagar.
 func pay_upkeep() -> int:

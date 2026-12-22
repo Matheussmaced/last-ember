@@ -12,6 +12,8 @@ var supplied := true
 var village: Village
 var queue: Array = []
 var train_left := 0.0
+var upgrade_left := 0.0 ## melhoria em andamento: segundos que faltam (0 = nenhuma)
+var upgrade_total := 0.0
 var sprite: Sprite2D
 var lit: Sprite2D
 var light: PointLight2D

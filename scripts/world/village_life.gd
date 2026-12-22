@@ -5,14 +5,14 @@ extends Node
 ## Cada estágio pede metas; alcançá-lo dá recompensa e um bônus permanente.
 const STAGES := [
 	{"name": "Acampamento", "needs": {}, "bonus": ""},
-	{"name": "Povoado", "needs": {"pop": 7, "house": 1, "farm": 1}, "reward": {"wood": 80, "food": 60}, "bonus": "Coleta +5%"},
-	{"name": "Aldeia", "needs": {"pop": 12, "house": 3, "sawmill": 1, "hall": 2}, "reward": {"stone": 120, "gold": 40}, "bonus": "Coleta +10% e mais 2 vagas"},
-	{"name": "Vila", "needs": {"pop": 20, "hall": 3, "barracks": 1, "tavern": 1, "towers": 3, "mood": 55}, "reward": {"iron": 40, "gold": 80}, "bonus": "Coleta +15% e resistência +10%"},
-	{"name": "Vila fortificada", "needs": {"pop": 32, "hall": 5, "market": 1, "blacksmith": 1, "towers": 5, "wall": 12}, "reward": {"iron": 80, "gold": 150}, "bonus": "Coleta +20%, resistência +20% e mais 4 vagas"},
-	{"name": "Cidade", "needs": {"pop": 48, "hall": 7, "towers": 8, "house": 12, "mood": 65}, "reward": {"iron": 150, "gold": 300}, "bonus": "Coleta +25% e resistência +30%"},
-	{"name": "Capital do reino", "needs": {"pop": 70, "hall": 9, "barracks": 2, "towers": 12, "mood": 75}, "reward": {"gold": 800}, "bonus": "Coleta +30%, resistência +40% e mais 6 vagas"},
+	{"name": "Povoado", "needs": {"pop": 4, "house": 1, "farm": 1}, "reward": {"wood": 80, "food": 60}, "bonus": "Coleta +5%"},
+	{"name": "Aldeia", "needs": {"pop": 7, "house": 3, "sawmill": 1, "hall": 2}, "reward": {"stone": 120, "gold": 40}, "bonus": "Coleta +10%"},
+	{"name": "Vila", "needs": {"pop": 11, "hall": 3, "barracks": 1, "tavern": 1, "towers": 3, "mood": 55}, "reward": {"iron": 40, "gold": 80}, "bonus": "Coleta +15% e resistência +10%"},
+	{"name": "Vila fortificada", "needs": {"pop": 16, "hall": 5, "market": 1, "blacksmith": 1, "towers": 5, "wall": 12}, "reward": {"iron": 80, "gold": 150}, "bonus": "Coleta +20% e resistência +20%"},
+	{"name": "Cidade", "needs": {"pop": 23, "hall": 7, "towers": 8, "house": 7, "mood": 65}, "reward": {"iron": 150, "gold": 300}, "bonus": "Coleta +25% e resistência +30%"},
+	{"name": "Capital do reino", "needs": {"pop": 32, "hall": 9, "barracks": 2, "towers": 12, "mood": 75}, "reward": {"gold": 800}, "bonus": "Coleta +30% e resistência +40%"},
 ]
-const SLOTS := [0, 0, 2, 2, 6, 6, 12] ## vagas extras acumuladas
+const SLOTS := [0, 0, 0, 0, 0, 0, 0] ## vagas extras por estágio (hoje as vagas vêm só das casas)
 const TOUGH := [0.0, 0.0, 0.0, 0.1, 0.2, 0.3, 0.4]
 const NAMES := ["Anselmo", "Beatriz", "Caio", "Dalva", "Elias", "Flora", "Gaspar", "Helena", "Inácio", "Joana", "Lauro", "Marta", "Nuno", "Olívia", "Pedro", "Rute", "Saulo", "Teresa", "Ulisses", "Vera", "Bento", "Celeste", "Duarte", "Íris"]
 const REQUESTS := [
@@ -26,6 +26,17 @@ const REQUESTS := [
 	{"kind": "build", "need": 2, "text": "Erga novas construções"},
 	{"kind": "poi", "need": 1, "text": "Traga notícias de um local distante"},
 ]
+## O explorador é o prefeito: o título sobe com o estágio da vila e abre vagas de decretos.
+const TITLES := ["Líder do acampamento", "Chefe do povoado", "Prefeito da aldeia", "Prefeito", "Governador", "Grão-governador", "Lorde do reino"]
+const DECREES := {
+	"taxes": {"name": "Impostos", "text": "Cada morador paga ouro durante o dia. Felicidade -8.", "stage": 0, "mood": -8.0},
+	"effort": {"name": "Mutirão", "text": "Coleta e fazendas +15%. Felicidade -5.", "stage": 0, "mood": -5.0},
+	"doors": {"name": "Portas abertas", "text": "Moradores chamados chegam 40% mais rápido. Felicidade +3.", "stage": 1, "mood": 3.0},
+	"feast": {"name": "Festa na praça", "text": "Gasta 1 de comida a cada 4 s de dia. Felicidade +12.", "stage": 1, "mood": 12.0},
+	"watch": {"name": "Guarda noturna", "text": "Torres +15% de dano à noite. Felicidade -3.", "stage": 2, "mood": -3.0},
+	"craft": {"name": "Guildas de ofício", "text": "Obras e melhorias 20% mais baratas. Felicidade -2.", "stage": 3, "mood": -2.0},
+}
+
 var world: World
 var requests: Array = []
 var ask_timer := 25.0
@@ -59,6 +70,7 @@ func tick(delta: float) -> void:
 				_update_mood(v)
 				_check_stage(v)
 				_market(v)
+				_decree_tick(v)
 	if requests.size() < 3 and not world.is_night:
 		ask_timer -= delta
 		if ask_timer <= 0.0:
@@ -79,6 +91,8 @@ func mood_parts(v: Village) -> Array:
 		["Defesas", minf(8.0, 2.0 * towers(v))],
 		["Últimas noites", v.memory],
 		["Sua atenção", v.goodwill]]
+	for id in v.decrees:
+		out.append(["Decreto: " + DECREES[id].name, DECREES[id].mood])
 	return out.filter(func(p): return absf(p[1]) >= 0.5)
 
 func _update_mood(v: Village) -> void:
@@ -94,7 +108,7 @@ static func mood_name(m: float) -> String:
 
 ## Multiplicadores usados por coleta e crescimento.
 func work_bonus(v: Village) -> float:
-	return lerpf(0.85, 1.2, v.mood / 100.0) * (1.0 + 0.05 * v.stage) if v else 1.0
+	return lerpf(0.85, 1.2, v.mood / 100.0) * (1.0 + 0.05 * v.stage) * (1.15 if v and v.decrees.has("effort") else 1.0) if v else 1.0
 
 func growth_bonus(v: Village) -> float:
 	return lerpf(0.55, 1.6, v.mood / 100.0)
@@ -163,6 +177,76 @@ func _check_stage(v: Village) -> void:
 			u.pose_time = -1.5
 	Events.message.emit("%s agora é: %s!" % [v.name, s.name])
 	Game.check_milestones()
+
+# ---------- prefeitura ----------
+static func title(v: Village) -> String:
+	return TITLES[clampi(v.stage, 0, TITLES.size() - 1)]
+
+## Quantos decretos o prefeito pode manter ao mesmo tempo.
+static func decree_slots(v: Village) -> int:
+	return 1 + (1 if v.stage >= 3 else 0) + (1 if v.stage >= 5 else 0)
+
+func decree_error(v: Village, id: String) -> String:
+	if v.decrees.has(id):
+		return ""
+	if v.stage < DECREES[id].stage:
+		return "Exige a vila em: %s" % STAGES[DECREES[id].stage].name
+	if v.decrees.size() >= decree_slots(v):
+		return "Sem vaga de decreto: revogue um ou faça a vila crescer"
+	return ""
+
+## Liga ou revoga um decreto.
+func toggle_decree(v: Village, id: String) -> String:
+	if v.decrees.has(id):
+		v.decrees.erase(id)
+		Events.message.emit("Decreto revogado: %s." % DECREES[id].name)
+		return ""
+	var err := decree_error(v, id)
+	if err != "":
+		return err
+	v.decrees.append(id)
+	Sound.play("upgrade")
+	Events.message.emit("Novo decreto em %s: %s." % [v.name, DECREES[id].name])
+	return ""
+
+## Discurso na praça: uma vez por dia, anima a vila e reúne os moradores.
+func speech_error(v: Village) -> String:
+	if world.is_night:
+		return "Ninguém vem à praça à noite"
+	if v.speech_day == Game.wave:
+		return "Já discursou hoje"
+	return ""
+
+func speech(v: Village) -> String:
+	var err := speech_error(v)
+	if err != "":
+		return err
+	v.speech_day = Game.wave
+	v.goodwill = minf(v.goodwill + 10.0 + 2.0 * v.stage, 24.0)
+	for u in world.units.list:
+		if u.village == v and u.data.civilian and u.sheltered_in == null:
+			u.cheer = 40.0
+			u.pose = "wave"
+			u.pose_time = -1.0
+	world.fx.ring(v.hall.position, 90.0, Color("ffe27a"))
+	Sound.play("victory")
+	Events.message.emit("%s discursa na praça de %s. Os moradores trabalham com mais vontade!" % [Game.look.name, v.name])
+	return ""
+
+func _decree_tick(v: Village) -> void:
+	if world.is_night:
+		return
+	if v.decrees.has("taxes"):
+		v.taxes += world.villages.population(v) * 0.03
+		if v.taxes >= 5.0:
+			var n := int(v.taxes)
+			v.taxes -= n
+			Game.stock.add("gold", n)
+			world.fx.text(v.hall.position + Vector2(0, -90), "+%d Ouro (impostos)" % n, Color("ffe27a"))
+	if v.decrees.has("feast") and int(Time.get_ticks_msec() / 1000) % 4 == 0:
+		if not Game.stock.pay({"food": 1}):
+			v.decrees.erase("feast")
+			Events.message.emit("Acabou a comida: a festa na praça terminou.")
 
 # ---------- mercado ----------
 func _market(v: Village) -> void:
@@ -255,8 +339,6 @@ func _socialize() -> void:
 			o.pose_time = 0.0
 		else:
 			_stroll(u, o.cell() + Vector2i(1, 0))
-	elif roll < 0.55:
-		u.pose = "" if u.pose == "sit" else "sit"
 	elif u.village and u.village.standing():
 		u.pose = ""
 		_stroll(u, Vector2i(u.village.center()) + Vector2i(randi_range(-5, 6), randi_range(3, 7)))
@@ -294,7 +376,7 @@ func line_for(u: Unit) -> String:
 	return options.pick_random()
 
 func to_dict() -> Dictionary:
-	return {"requests": requests, "villages": world.villages.list.map(func(v): return {"mood": v.mood, "stage": v.stage, "goodwill": v.goodwill, "memory": v.memory})}
+	return {"requests": requests, "villages": world.villages.list.map(func(v): return {"mood": v.mood, "stage": v.stage, "goodwill": v.goodwill, "memory": v.memory, "decrees": v.decrees, "speech": v.speech_day})}
 
 func from_dict(d: Dictionary) -> void:
 	requests = []
@@ -310,5 +392,10 @@ func from_dict(d: Dictionary) -> void:
 		v.stage = clampi(int(saved[i].get("stage", 0)), 0, STAGES.size() - 1)
 		v.goodwill = float(saved[i].get("goodwill", 0))
 		v.memory = float(saved[i].get("memory", 0))
+		v.decrees.clear()
+		for id in saved[i].get("decrees", []):
+			if DECREES.has(str(id)) and not v.decrees.has(str(id)):
+				v.decrees.append(str(id))
+		v.speech_day = int(saved[i].get("speech", -1))
 		world.villages.decorate_stage(v)
 	world.villages.recount()

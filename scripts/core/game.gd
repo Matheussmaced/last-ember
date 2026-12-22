@@ -19,6 +19,7 @@ var fish_caught := 0
 var best_stage := 0
 var requests_done := 0
 var regions_found: Array = [0]
+var tasks_done := 0 ## tarefas do HUD concluídas (-1: save antigo, recalcula sem recompensa)
 var look: Dictionary = {}
 var world_data: Dictionary = {}
 ## Semente do mundo: escolhida na criação ou sorteada.
@@ -32,7 +33,9 @@ const MOUNTS := [
 	{"name": "Cavalo", "speed": 1.6, "cost": {"gold": 220, "food": 80}, "level": 5, "hall": 3},
 	{"name": "Corcel de guerra", "speed": 1.95, "cost": {"gold": 600, "iron": 40}, "level": 9, "hall": 5},
 ]
-var settings := {"day_seconds": 300, "fullscreen": true, "show_hints": true, "edge_pan": true, "zoom": 0, "music": 70, "effects": 80, "mute": false}
+var settings := {"day_seconds": 300, "fullscreen": true, "show_hints": true, "edge_pan": true, "zoom": 0, "music": 70, "effects": 80, "mute": false, "hud_size": 2}
+## Tamanhos do HUD nas configurações: [nome, fator sobre a escala automática].
+const HUD_SIZES := [["Pequeno", 0.7], ["Menor", 0.85], ["Normal", 1.0], ["Grande", 1.15]]
 
 const MILESTONES := [
 	{"id": "wave5", "text": "Sobreviver a 5 ondas", "stat": "best_wave", "goal": 5, "reward": {"gold": 40}},
@@ -71,6 +74,7 @@ func new_state() -> void:
 	best_stage = 0
 	requests_done = 0
 	regions_found = [0]
+	tasks_done = 0
 	if look.is_empty():
 		look = HeroClass.defaults()
 	seed_value = randi_range(1000000, 999999999)
@@ -125,7 +129,7 @@ func check_milestones() -> void:
 func to_dict() -> Dictionary:
 	return {"stock": stock.to_dict(), "inventory": inventory.to_array(), "stats": stats.to_dict(), "wave": wave, "day": day,
 		"best_wave": best_wave, "kills": kills, "bosses_killed": bosses_killed, "milestones": milestones, "look": look, "villages_founded": villages_founded,
-		"population_record": population_record, "fish_caught": fish_caught, "best_stage": best_stage, "requests_done": requests_done, "regions": regions_found, "world": world_data, "seed": seed_value, "gear": gear, "mount": mount, "riding": riding}
+		"population_record": population_record, "fish_caught": fish_caught, "best_stage": best_stage, "requests_done": requests_done, "regions": regions_found, "world": world_data, "seed": seed_value, "gear": gear, "mount": mount, "riding": riding, "tasks": tasks_done}
 
 func from_dict(d: Dictionary) -> void:
 	new_state()
@@ -144,13 +148,14 @@ func from_dict(d: Dictionary) -> void:
 	fish_caught = int(d.get("fish_caught", 0))
 	best_stage = int(d.get("best_stage", 0))
 	requests_done = int(d.get("requests_done", 0))
+	tasks_done = int(d.get("tasks", -1))
 	regions_found = []
 	for r in d.get("regions", [0]):
 		regions_found.append(int(r))
 	world_data = d.get("world", {})
 	mount = clampi(int(d.get("mount", 0)), 0, MOUNTS.size())
 	riding = bool(d.get("riding", false)) and mount > 0
-	gear = d.get("gear", []).filter(func(g): return Gear.valid(g))
+	gear = d.get("gear", []).map(func(g): return Gear.fix(g)).filter(func(g): return not g.is_empty())
 	seed_value = int(d.get("seed", MapGenerator.LEGACY_SEED))
 
 func load_game() -> bool:

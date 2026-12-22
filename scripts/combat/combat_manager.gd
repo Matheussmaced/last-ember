@@ -12,7 +12,9 @@ var damage_dealt := 0.0
 func tower_stats(b: Building) -> Dictionary:
 	var d := b.data
 	var t := Game.stats.talents
-	var dmg := d.damage * (1.0 + 0.32 * (b.level - 1)) * (1.0 + t.total("tower_dmg") + world.buildings.damage_bonus())
+	var dmg := d.damage * (1.0 + 0.24 * (b.level - 1)) * (1.0 + t.total("tower_dmg") + world.buildings.damage_bonus())
+	if world.is_night and b.village and b.village.decrees.has("watch"):
+		dmg *= 1.15
 	if d.damage_type == "magic":
 		dmg *= 1.0 + 0.01 * (Game.stats.attributes.intelligence - 1)
 	if d.id in ["cannon_tower", "ballista_tower"] and b.level >= 4:

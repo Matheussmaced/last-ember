@@ -274,7 +274,7 @@ func _elenco() -> void:
 	for i in 6: w.step(0.05)
 	w.set_process(false)
 	var home := Iso.to_screen(Vector2(w.free_near(World.START_HALL + Vector2i(3, 9))))
-	var people := ["guerreira", "arqueiro", "mago", "sacerdote", "assassino", "campones", "construtor", "lenhador", "minerador"]
+	var people := ["campones", "padrao", "aventureiro", "cacador", "construtor", "lenhador", "minerador"]
 	var foes := ["goblin", "skeleton", "zombie", "dark_mage", "lich", "golem", "orc_king"].filter(func(x): return Db.enemies.has(x))
 	var strip := Image.create(8 * 110, (people.size() + foes.size()) * 110, false, Image.FORMAT_RGBA8)
 	for u in w.units.list: u.visible = false
@@ -327,7 +327,7 @@ func _trabalho() -> void:
 		var hero: bool = spec[0] in HeroClass.ORDER
 		var u: Unit = w.units.hero if hero else w.units.list[1]
 		if hero:
-			Game.look = HeroClass.clean({"class": spec[0]})
+			Game.look = HeroClass.clean({"class": spec[0], "visual": 11})
 			u.dress_hero()
 		else: u.set_sheet(spec[0])
 		w.units.hero.visible = hero
@@ -376,7 +376,7 @@ func _reino() -> void:
 		if c != h and c is CanvasItem: c.visible = false
 	var sheet := Image.create(8 * 110, 6 * 130, false, Image.FORMAT_RGBA8)
 	var row := 0
-	for spec in [[{}, Vector2(1, 0.45)], [{"style": "rabo", "hat": "palha"}, Vector2(0.9, -0.5)], [{"style": "longo", "hat": "capuz", "cloth": "3a6fc8"}, Vector2(0.05, 1)], ["guerreiro", Vector2(1, 0.45)], ["guerreira", Vector2(-1, -0.45)], ["assassino", Vector2(1, 0.2)]]:
+	for spec in [[{}, Vector2(1, 0.45)], [{"visual": 7}, Vector2(0.9, -0.5)], [{"visual": 12}, Vector2(0.05, 1)], ["guerreiro", Vector2(1, 0.45)], ["guerreira", Vector2(-1, -0.45)], ["assassino", Vector2(1, 0.2)]]:
 		var u := h
 		if spec[0] is Dictionary:
 			Game.look = HeroClass.clean(spec[0])
@@ -403,7 +403,7 @@ func _reino() -> void:
 
 func _cavalo() -> void:
 	Game.settings.zoom = 3
-	Game.look = HeroClass.clean({"name": "Aldren", "hat": "palha"})
+	Game.look = HeroClass.clean({"name": "Aldren", "visual": 0})
 	main.seed_text = "1207"
 	main.start_game(false)
 	w = main.world
@@ -472,3 +472,153 @@ func _carregando() -> void:
 func _menu2() -> void:
 	await get_tree().create_timer(1.5).timeout
 	await shot("90_menu_novo", 2)
+
+## As 18 aparências do explorador coletando (pedra), 6 momentos do golpe cada.
+func _coleta() -> void:
+	Game.settings.zoom = 3
+	start()
+	for i in 6: w.step(0.05)
+	w.set_process(false)
+	var home := Iso.to_screen(Vector2(w.free_near(World.START_HALL + Vector2i(3, 9))))
+	for u in w.units.list: u.visible = false
+	var u: Unit = w.units.hero
+	u.visible = true
+	var strip := Image.create(12 * 110, 9 * 120, false, Image.FORMAT_RGBA8)
+	for v in 18:
+		Game.look = HeroClass.clean({"class": Game.look["class"], "visual": v})
+		u.dress_hero()
+		u.position = home
+		u.aim = Vector2.ZERO
+		u.pose = ""
+		u.moving = false
+		u.working = true
+		u.job = Unit.Job.GATHER
+		u.res_kind = "stone"
+		u.facing = Iso.to_grid(Vector2(1, 0.4))
+		u.anim = 0.0
+		for k in 6:
+			for q in 11:
+				u.animate(0.0167)
+			w.cam_pos = u.position
+			w._update_view()
+			w.camera.force_update_scroll()
+			await RenderingServer.frame_post_draw
+			await RenderingServer.frame_post_draw
+			strip.blit_rect(get_viewport().get_texture().get_image(), Rect2i(595, 250, 110, 120), Vector2i((v % 2) * 660 + k * 110, (v / 2) * 120))
+	strip.save_png(out.path_join("coleta.png"))
+
+## Virada do explorador quadro a quadro: andando para a direita, vira para a esquerda e depois sobe.
+func _virada() -> void:
+	Game.settings.zoom = 3
+	start()
+	for i in 6: w.step(0.05)
+	w.set_process(false)
+	var u: Unit = w.units.hero
+	for o in w.units.list: o.visible = o == u
+	Game.look = HeroClass.clean({"class": Game.look["class"], "visual": 11})
+	u.dress_hero()
+	var home := Iso.to_screen(Vector2(w.free_near(World.START_HALL + Vector2i(3, 9))))
+	u.position = home
+	u.aim = Vector2.ZERO
+	u.working = false
+	var strip := Image.create(12 * 150, 3 * 170, false, Image.FORMAT_RGBA8)
+	var dirs := [Vector2(1, 0.3), Vector2(-1, 0.3), Vector2(0.2, -1)]
+	for r in 3:
+		var dir: Vector2 = dirs[r]
+		for k in 12:
+			u.facing = Iso.to_grid(dir)
+			u.moving = true
+			u.position += dir.normalized() * 1.4
+			u.animate(0.0167)
+			w.cam_pos = home
+			w._update_view()
+			w.camera.force_update_scroll()
+			await RenderingServer.frame_post_draw
+			var c := w.get_viewport().get_screen_transform() * w.get_global_transform_with_canvas() * u.position
+			strip.blit_rect(get_viewport().get_texture().get_image(), Rect2i(int(c.x) - 75, int(c.y) - 150, 150, 170), Vector2i(k * 150, r * 170))
+	strip.save_png(out.path_join("virada.png"))
+
+## Começo da vila em cada bioma (sementes escolhidas para cair em gelo, deserto, selva e pântano).
+func _bioma_gelo() -> void: await _bioma("107")
+func _bioma_deserto() -> void: await _bioma("102")
+func _bioma_selva() -> void: await _bioma("106")
+func _bioma_pantano() -> void: await _bioma("100")
+func _bioma(seed: String) -> void:
+	Game.look = HeroClass.clean({"class": "guerreiro", "name": "Aldren"})
+	main.seed_text = seed
+	main.start_game(false)
+	w = main.world
+	for i in 20: w.step(0.05)
+	w.move_camera(Iso.to_screen(Vector2(World.START_HALL) + Vector2(1, 3)))
+	await shot("bioma_" + seed, 20)
+
+## Casa selecionada (chamar morador) e aba Prefeitura.
+func _prefeitura() -> void:
+	start()
+	for i in 10: w.step(0.05)
+	var house: Building = w.buildings.list.filter(func(b): return b.data.id == "house")[0]
+	w.move_camera(house.position)
+	w.select_building(house)
+	await shot("casa_chamar", 20)
+	main.ui.hud.armed = house
+	main.ui.hud.selection_key = ""
+	await shot("casa_demolir", 10)
+	main.ui.hud.armed = null
+	w.life.toggle_decree(w.villages.capital(), "taxes")
+	Panels.tab = "Prefeitura"
+	main.ui.open("village")
+	await shot("prefeitura", 20)
+
+## Tela de equipamentos de um herói, com peças de todos os tipos no baú.
+func _equipamento() -> void:
+	start()
+	for i in 10: w.step(0.05)
+	var hero: Unit = w.champions.all()[0]
+	for k in 14:
+		Gear.store(Gear.roll(40.0 + k * 3.0))
+	for slot in ["weapon", "helmet", "chest", "ring", "boots"]:
+		var g := Gear.roll(60.0)
+		while g.slot != slot:
+			g = Gear.roll(60.0)
+		Gear.store(g)
+		w.champions.equip(hero, Game.gear.size() - 1)
+	Panels.hero_pick = hero
+	Panels.gear_pick = 2
+	main.ui.open("heroes")
+	await shot("equipamento", 20)
+
+## Arredores da vila antes e depois de vários dias de rebrota natural.
+func _rebrota() -> void:
+	start()
+	for i in 10: w.step(0.05)
+	w.move_camera(Iso.to_screen(Vector2(World.START_HALL) + Vector2(1, 3)))
+	await shot("rebrota_antes", 15)
+	for k in 14:
+		w.spread_nodes(6)
+	await shot("rebrota_depois", 15)
+
+## HUD limpo: menu, relógio, tarefa e dica, sem nada selecionado.
+func _hud() -> void:
+	start()
+	for i in 10: w.step(0.05)
+	w.move_camera(Iso.to_screen(Vector2(World.START_HALL) + Vector2(1, 3)))
+	Game.settings.show_hints = true
+	main.ui.hud.tip_timer = 0.0
+	await shot("hud", 20)
+	w.speed = 0
+	await shot("hud_pausa", 10)
+	w.speed = 1
+
+## Tamanho do HUD: pequeno e grande, mais a tela de configurações.
+func _hud_tamanho() -> void:
+	start()
+	for i in 10: w.step(0.05)
+	w.move_camera(Iso.to_screen(Vector2(World.START_HALL) + Vector2(1, 3)))
+	for k in [0, 3]:
+		Game.settings.hud_size = k
+		main.apply_scale()
+		await shot("hud_tam_%d" % k, 12)
+	Game.settings.hud_size = 2
+	main.apply_scale()
+	main.ui.open("settings")
+	await shot("config", 10)

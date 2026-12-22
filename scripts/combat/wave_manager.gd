@@ -19,6 +19,7 @@ var timer := 0.0
 var running := false
 var leva := 0 ## leva atual da noite, a partir de 1
 var pending := 0 ## quantos ainda faltam surgir nesta leva
+var packs := 0 ## bandos já soltos nesta noite (alterna os lados)
 
 ## Determinístico por onda: a tela de preparação mostra exatamente o que virá.
 static func make_plan(wave: int) -> Dictionary:
@@ -33,7 +34,7 @@ static func make_plan(wave: int) -> Dictionary:
 			if not mods.has(second):
 				mods.append(second)
 	# torres baratas: em compensação, mais monstros, divididos em levas
-	var budget := (9.0 + 5.0 * wave + 0.4 * wave * wave) * 1.45
+	var budget := (27.0 + 9.0 * wave + 0.2 * wave * wave) * 1.7
 	if mods.has("horde"):
 		budget *= 1.35
 	var pool: Array = []
@@ -54,14 +55,16 @@ static func make_plan(wave: int) -> Dictionary:
 		for i in 1 + wave / 25:
 			units.append(BOSSES[(wave / 5 - 1 + i) % 4])
 	var sides := SIDES.keys()
-	var n_sides := clampi(1 + (wave - 1) / 3, 1, 4)
+	var n_sides := clampi(2 + (wave - 1) / 4, 2, 4) # desde a primeira noite, mais de uma frente
 	var start_side := rng.randi() % 4
 	var chosen: Array = []
 	for i in n_sides:
 		chosen.append(sides[(start_side + i) % 4])
-	return {"wave": wave, "waves": mini(4, 2 + wave / 6), "units": units, "mods": mods, "sides": chosen,
-		"hp_mult": (1.0 + 0.07 * (wave - 1)) * (0.7 if mods.has("horde") else 1.0),
-		"dmg_mult": (1.0 + 0.045 * (wave - 1)) * (1.3 if mods.has("bloodmoon") else 1.0),
+	# monstros chegam em bandos: vários de uma vez pelo mesmo lado
+	var pack := clampi(6 + wave / 2, 6, 14)
+	return {"wave": wave, "waves": mini(4, 2 + wave / 6), "pack": pack, "units": units, "mods": mods, "sides": chosen,
+		"hp_mult": (1.15 + 0.07 * (wave - 1)) * (0.7 if mods.has("horde") else 1.0),
+		"dmg_mult": (1.1 + 0.045 * (wave - 1)) * (1.3 if mods.has("bloodmoon") else 1.0),
 		"speed_mult": 1.25 if mods.has("swift") else 1.0,
 		"armor": 4.0 if mods.has("armored") else 0.0,
 		"reward_mult": 1.5 if mods.has("bloodmoon") else 1.0}
@@ -81,6 +84,7 @@ func start(wave: int) -> void:
 	timer = 2.0
 	running = true
 	leva = 1
+	packs = 0
 	pending = _leva_size()
 
 func _leva_size() -> int:
@@ -101,18 +105,27 @@ func tick(delta: float) -> void:
 			Events.message.emit("Leva %d de %d!" % [leva, plan.waves])
 		return
 	if timer <= 0.0 and not queue.is_empty() and world.enemies.raiders() < MAX_ALIVE:
-		timer = maxf(0.15, 34.0 / maxf(20.0, plan.units.size()))
-		pending -= 1
+		# um bando inteiro surge junto, do mesmo lado, e o próximo vem em poucos segundos
+		timer = 3.5
+		var side: String = plan.sides[packs % plan.sides.size()]
+		packs += 1
+		var spread := randf_range(-0.12, 0.12)
+		for k in mini(int(plan.get("pack", 1)), pending):
+			if queue.is_empty() or world.enemies.raiders() >= MAX_ALIVE:
+				break
+			pending -= 1
+			var entry: Array = queue.pop_front()
+			var v: Village = entry[1]
+			if not v.standing():
+				v = world.villages.capital()
+			var base := world.villages.spawn_point(v, SIDES[side] + spread)
+			var at := base + Vector2(randf_range(-1.2, 1.2), randf_range(-1.2, 1.2))
+			if world.is_solid(Vector2i(at.floor())) or not v.flow.reaches(Vector2i(at.floor())):
+				at = base
+			var e := world.enemies.spawn(entry[0], at, plan.hp_mult, plan.dmg_mult, plan.speed_mult, plan.armor)
+			e.village = v
 		if pending <= 0:
 			timer = 14.0
-		var side: String = plan.sides[queue.size() % plan.sides.size()]
-		var entry: Array = queue.pop_front()
-		var v: Village = entry[1]
-		if not v.standing():
-			v = world.villages.capital()
-		var at := world.villages.spawn_point(v, SIDES[side] + randf_range(-0.12, 0.12)) + Vector2(randf_range(-0.4, 0.4), randf_range(-0.4, 0.4))
-		var e := world.enemies.spawn(entry[0], at, plan.hp_mult, plan.dmg_mult, plan.speed_mult, plan.armor)
-		e.village = v
 
 func finished() -> bool:
 	return running and queue.is_empty() and world.enemies.raiders() == 0

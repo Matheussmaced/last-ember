@@ -5,15 +5,15 @@ extends Node2D
 
 ## Atributos base por classe; "hall" é o nível do Centro que libera a classe.
 const CLASSES := {
-	"guerreiro": {"hp": 190.0, "dmg": 15.0, "range": 0.8, "interval": 0.9, "speed": 2.8, "armor": 4.0, "proj": "", "type": "physical", "splash": 0.0, "heal": 0.0, "hall": 1},
-	"arqueiro": {"hp": 105.0, "dmg": 13.0, "range": 5.6, "interval": 1.0, "speed": 2.9, "armor": 0.0, "proj": "arrow", "type": "physical", "splash": 0.0, "heal": 0.0, "hall": 1},
-	"guerreira": {"hp": 160.0, "dmg": 18.0, "range": 0.8, "interval": 0.8, "speed": 3.0, "armor": 2.0, "proj": "", "type": "physical", "splash": 0.0, "heal": 0.0, "hall": 2},
-	"assassino": {"hp": 110.0, "dmg": 25.0, "range": 0.8, "interval": 0.7, "speed": 3.4, "armor": 0.0, "proj": "", "type": "physical", "splash": 0.0, "heal": 0.0, "hall": 2},
-	"mago": {"hp": 90.0, "dmg": 18.0, "range": 5.2, "interval": 1.3, "speed": 2.6, "armor": 0.0, "proj": "orb", "type": "magic", "splash": 0.9, "heal": 0.0, "hall": 3},
-	"sacerdote": {"hp": 120.0, "dmg": 8.0, "range": 4.5, "interval": 1.2, "speed": 2.7, "armor": 1.0, "proj": "holy", "type": "magic", "splash": 0.0, "heal": 5.0, "hall": 3},
+	"guerreiro": {"hp": 135.0, "dmg": 11.0, "range": 0.8, "interval": 0.9, "speed": 2.8, "armor": 4.0, "proj": "", "type": "physical", "splash": 0.0, "heal": 0.0, "hall": 1},
+	"arqueiro": {"hp": 75.0, "dmg": 10.0, "range": 5.6, "interval": 1.0, "speed": 2.9, "armor": 0.0, "proj": "arrow", "type": "physical", "splash": 0.0, "heal": 0.0, "hall": 1},
+	"guerreira": {"hp": 115.0, "dmg": 13.0, "range": 0.8, "interval": 0.8, "speed": 3.0, "armor": 2.0, "proj": "", "type": "physical", "splash": 0.0, "heal": 0.0, "hall": 2},
+	"assassino": {"hp": 80.0, "dmg": 18.0, "range": 0.8, "interval": 0.7, "speed": 3.4, "armor": 0.0, "proj": "", "type": "physical", "splash": 0.0, "heal": 0.0, "hall": 2},
+	"mago": {"hp": 65.0, "dmg": 13.0, "range": 5.2, "interval": 1.3, "speed": 2.6, "armor": 0.0, "proj": "orb", "type": "magic", "splash": 0.9, "heal": 0.0, "hall": 3},
+	"sacerdote": {"hp": 85.0, "dmg": 6.0, "range": 4.5, "interval": 1.2, "speed": 2.7, "armor": 1.0, "proj": "holy", "type": "magic", "splash": 0.0, "heal": 4.0, "hall": 3},
 }
 ## Pontos ganhos a cada nível: [nome, efeito por ponto, texto].
-const UPS := {"power": ["Força", 0.12, "+12% dano"], "vigor": ["Vigor", 0.15, "+15% vida"], "haste": ["Rapidez", 0.07, "+7% ataque e passo"], "aim": ["Precisão", 0.06, "+6% crítico"]}
+const UPS := {"power": ["Força", 0.08, "+8% dano"], "vigor": ["Vigor", 0.10, "+10% vida"], "haste": ["Rapidez", 0.07, "+7% ataque e passo"], "aim": ["Precisão", 0.06, "+6% crítico"]}
 const MAX_LEVEL := 20
 const SKILL_LEVEL := 3
 const REVIVE := 25.0
@@ -60,7 +60,7 @@ static func unit_data(cls: String) -> UnitData:
 
 static func fresh(cls: String) -> Dictionary:
 	return {"class": cls, "name": NAMES.pick_random(), "level": 1, "xp": 0, "points": 0,
-		"ups": {"power": 0, "vigor": 0, "haste": 0, "aim": 0}, "gear": {"weapon": {}, "armor": {}, "charm": {}}}
+		"ups": {"power": 0, "vigor": 0, "haste": 0, "aim": 0}, "gear": empty_gear()}
 
 func create(champ: Dictionary, at: Vector2i, v: Village) -> Unit:
 	var u := world.units.spawn_data(unit_data(champ["class"]), at, v, champ)
@@ -71,10 +71,12 @@ func create(champ: Dictionary, at: Vector2i, v: Village) -> Unit:
 func promote_error(cls: String) -> String:
 	if world.villages.capital().hall.level < CLASSES[cls].hall:
 		return "Centro nível %d" % CLASSES[cls].hall
-	if all().size() >= limit():
+	if barracks() == null:
+		return "Construa um Quartel: os heróis chegam por lá"
+	if all().size() + coming() >= limit():
 		return "Limite de heróis: %d (melhore o Centro)" % limit()
-	if _recruit() == null:
-		return "Nenhum morador disponível"
+	if barracks().queue.size() >= 3:
+		return "Fila do Quartel cheia"
 	if not Game.stock.can_pay(cost()):
 		return "Falta: " + Game.stock.missing_text(cost())
 	return ""
@@ -97,19 +99,30 @@ func promote(cls: String) -> String:
 	if err != "":
 		return err
 	Game.stock.pay(cost())
-	var villager := _recruit()
-	var champ := fresh(cls)
-	champ.name = villager.nick
-	var at := villager.cell()
-	var v: Village = villager.village
-	world.units.remove(villager)
-	var u := create(champ, at, v)
-	world.fx.ring(u.position, 70.0, Color("ffe27a"))
-	world.fx.burst(u.position + Vector2(0, -20), Color("ffe27a"), 24)
+	var b := barracks()
+	b.queue.append("hero:" + cls)
+	if b.queue.size() == 1:
+		b.train_left = world.buildings.queue_time(b, b.queue[0])
 	Sound.play("upgrade")
-	Events.message.emit("%s agora é %s!" % [champ.name, u.data.display_name])
-	Events.population_changed.emit()
+	Events.message.emit("Um %s foi chamado ao Quartel." % HeroClass.CLASSES[cls].name.to_lower())
 	return ""
+
+## Quartel da capital que recebe os heróis (o de maior nível).
+func barracks() -> Building:
+	var best: Building = null
+	for b in world.buildings.list:
+		if b.data.id == "barracks" and b.village == world.villages.capital() and b.working() and (best == null or b.level > best.level):
+			best = b
+	return best
+
+## Heróis chamados que ainda não chegaram.
+func coming() -> int:
+	var n := 0
+	for b in world.buildings.list:
+		for q in b.queue:
+			if str(q).begins_with("hero:"):
+				n += 1
+	return n
 
 # ---------- atributos ----------
 func gear_bonus(u: Unit, stat: String) -> float:
@@ -121,7 +134,7 @@ func gear_bonus(u: Unit, stat: String) -> float:
 	return total
 
 static func _growth(champ: Dictionary) -> float:
-	return 1.0 + 0.08 * (champ.level - 1)
+	return 1.0 + 0.06 * (champ.level - 1)
 
 func max_hp(u: Unit) -> float:
 	return u.data.hp * _growth(u.champ) * (1.0 + UPS.vigor[1] * u.champ.ups.vigor + gear_bonus(u, "hp"))
@@ -141,7 +154,7 @@ func speed(u: Unit) -> float:
 	return u.data.speed * (1.0 + 0.5 * (haste(u) - 1.0) + gear_bonus(u, "speed"))
 
 static func xp_needed(level: int) -> int:
-	return 20 + 16 * level
+	return 40 + 28 * level + 2 * level * level
 
 func gain_xp(u: Unit, amount: int) -> void:
 	if u.champ.level >= MAX_LEVEL:
@@ -182,13 +195,29 @@ func equip(u: Unit, index: int) -> void:
 		return
 	var g: Dictionary = Game.gear[index]
 	Game.gear.remove_at(index)
-	var old: Dictionary = u.champ.gear[g.slot]
+	var old: Dictionary = u.champ.gear.get(g.slot, {})
 	u.champ.gear[g.slot] = g
 	if not old.is_empty():
 		Game.gear.append(old)
 	u.hp = minf(u.hp, max_hp(u))
 	Sound.play("forge")
 	Events.gear_changed.emit()
+
+## Tira a peça do herói e guarda no baú.
+func unequip(u: Unit, slot: String) -> void:
+	var g: Dictionary = u.champ.gear.get(slot, {})
+	if g.is_empty():
+		return
+	u.champ.gear[slot] = {}
+	Gear.store(g)
+	u.hp = minf(u.hp, max_hp(u))
+	Sound.play("drop")
+
+static func empty_gear() -> Dictionary:
+	var out := {}
+	for slot in Gear.SLOTS:
+		out[slot] = {}
+	return out
 
 func sell(index: int) -> void:
 	if index >= 0 and index < Game.gear.size():

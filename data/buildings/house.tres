@@ -6,7 +6,7 @@
 script = ExtResource("1_gjtea")
 id = "house"
 display_name = "Casa"
-description = "Atrai moradores: cada casa abre 4 vagas (+1 por nível). Abriga os moradores à noite."
+description = "Lar de moradores: começa abrigando 1 e ganha mais 1 vaga por nível, até 4. Clique na casa para chamar um morador, que chega andando de fora da vila. Abriga os moradores à noite."
 base_cost = {
 "wood": 45
 }
@@ -14,8 +14,9 @@ base_hp = 180.0
 max_count = 24
 order = 1
 build_time = 12.0
-housing = 4
+housing = 1
 housing_per_level = 1
+housing_cap = 4
 dropoff = PackedStringArray()
 trains = PackedStringArray()
 perks = {

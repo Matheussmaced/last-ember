@@ -24,6 +24,7 @@ func _ready() -> void:
 func _intro() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 100
+	layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	var holder := Control.new()
 	holder.theme = UITheme.build()
 	holder.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -43,19 +44,22 @@ func _intro() -> void:
 			screen.set_progress(0.05 + 0.8 * i / keys.size(), "Carregando desenhos")
 			await get_tree().process_frame
 	screen.set_progress(0.95, "Acendendo as brasas")
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.5, true).timeout
 	screen.set_progress(1.0, "Pronto")
 	while screen.t < 3.0 or screen.shown < 0.999:
 		await get_tree().process_frame
 	ui.show_main_menu()
-	var fade := create_tween()
+	var fade := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	fade.tween_property(screen, "modulate:a", 0.0, 0.8).set_trans(Tween.TRANS_SINE)
 	fade.tween_callback(layer.queue_free)
 
 ## Interface em múltiplos inteiros; o mundo tem zoom próprio, também inteiro.
 func apply_scale() -> void:
 	var win := get_window()
-	var s := maxi(1, mini(win.size.y / 360, win.size.x / 640))
+	var base := maxi(1, mini(win.size.y / 360, win.size.x / 640))
+	# tamanho escolhido nas configurações; nunca abaixo de 1 nem acima do que deixa uma tela de 560x315 para o HUD
+	var pick: Array = Game.HUD_SIZES[clampi(int(Game.settings.get("hud_size", 2)), 0, Game.HUD_SIZES.size() - 1)]
+	var s := clampf(base * float(pick[1]), 1.0, minf(win.size.y / 315.0, win.size.x / 560.0))
 	win.content_scale_factor = s
 	if world:
 		var k: int = int(Game.settings.zoom)
@@ -75,6 +79,8 @@ func start_game(continue_save: bool, animated := false) -> void:
 	if animated:
 		loading = CanvasLayer.new()
 		loading.layer = 100
+		# continua rodando se a partida abrir pausada (janela de boas-vindas)
+		loading.process_mode = Node.PROCESS_MODE_ALWAYS
 		screen = LoadingScreen.new()
 		var holder := Control.new()
 		holder.theme = UITheme.build()
@@ -83,7 +89,7 @@ func start_game(continue_save: bool, animated := false) -> void:
 		loading.add_child(holder)
 		add_child(loading)
 		screen.set_progress(0.3, "Preparando o mundo")
-		await get_tree().create_timer(0.9).timeout
+		await get_tree().create_timer(0.9, true).timeout
 	if continue_save:
 		if not Game.load_game():
 			ui.toast("Não foi possível carregar o salvamento.")
@@ -110,7 +116,7 @@ func start_game(continue_save: bool, animated := false) -> void:
 		var steps := [[0.8, "Acendendo as tochas"], [0.95, "Chamando os moradores"], [1.0, "Pronto"]]
 		for s in steps:
 			screen.set_progress(s[0], s[1])
-			await get_tree().create_timer(0.55).timeout
+			await get_tree().create_timer(0.55, true).timeout
 		while screen.t < 3.0 or screen.shown < 0.999:
 			await get_tree().process_frame
 		world.process_mode = Node.PROCESS_MODE_INHERIT
@@ -141,7 +147,7 @@ func _notification(what: int) -> void:
 func _enter_animation(screen: LoadingScreen, loading: CanvasLayer) -> void:
 	var target := world.camera.zoom
 	world.camera.zoom = target * 1.5
-	var tween := create_tween().set_parallel(true)
+	var tween := create_tween().set_parallel(true).set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tween.tween_property(screen, "modulate:a", 0.0, 0.9).set_trans(Tween.TRANS_SINE)
 	tween.tween_property(world.camera, "zoom", target, 2.0).set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_OUT)
 	tween.tween_property(ui.hud, "modulate:a", 1.0, 1.0).set_delay(0.8)

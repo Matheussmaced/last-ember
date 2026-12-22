@@ -4,7 +4,7 @@ extends Node
 
 const GROWTH_TIME := 14.0
 const FOOD_PER_VILLAGER := 15
-const STARTERS := 4
+const STARTERS := 2
 const SETTLERS := 2
 const NAMES := ["Brasaforte", "Pedravale", "Ventobravo", "Lumiar", "Corvoalto", "Salgueiral", "Ferronegro", "Alvorada", "Monteclaro"]
 ## Enfeites da praça: [sprite, deslocamento a partir da célula do Centro]
@@ -62,11 +62,11 @@ func _pave(b: Building) -> void:
 	world.refresh_ground()
 
 ## Enfeites que chegam com cada estágio da vila.
-const STAGE_DECOR := [[], [["campfire", Vector2i(2, 7)], ["flowers", Vector2i(-1, 7)], ["flowers", Vector2i(5, 1)]],
-	[["lamp", Vector2i(-3, 2)], ["shrub", Vector2i(5, -1)], ["shrub", Vector2i(-2, 6)], ["barrels", Vector2i(6, 3)]],
-	[["stall_red", Vector2i(6, 1)], ["lamp", Vector2i(1, 8)], ["flowers", Vector2i(3, -2)], ["flowers", Vector2i(0, -2)]],
-	[["lamp", Vector2i(-3, -2)], ["lamp", Vector2i(7, -2)], ["stall_blue", Vector2i(-4, 4)], ["shrub", Vector2i(4, 8)]],
-	[["well", Vector2i(7, 5)], ["lamp", Vector2i(8, 3)], ["flowers", Vector2i(-3, 7)], ["stall_red", Vector2i(-1, 9)]],
+const STAGE_DECOR := [[], [["campfire", Vector2i(2, 7)], ["flowers", Vector2i(-1, 7)], ["hay", Vector2i(5, 1)]],
+	[["lamp", Vector2i(-3, 2)], ["shrub", Vector2i(5, -1)], ["crate", Vector2i(-2, 6)], ["barrels", Vector2i(6, 3)]],
+	[["stall_red", Vector2i(6, 1)], ["lamp", Vector2i(1, 8)], ["flowers", Vector2i(3, -2)], ["banner", Vector2i(0, -2)]],
+	[["lamp", Vector2i(-3, -2)], ["lamp", Vector2i(7, -2)], ["stall_blue", Vector2i(-4, 4)], ["cart", Vector2i(4, 8)]],
+	[["well", Vector2i(7, 5)], ["lamp", Vector2i(8, 3)], ["statue", Vector2i(-3, 7)], ["stall_red", Vector2i(-1, 9)]],
 	[["crystal", Vector2i(-4, -1)], ["lamp", Vector2i(3, 10)], ["flowers", Vector2i(8, 8)], ["flowers", Vector2i(-4, 8)]]]
 
 func decorate_stage(v: Village) -> void:
@@ -128,7 +128,7 @@ func recount() -> void:
 	for b in world.buildings.list:
 		if b.village and b.working():
 			if b.data.housing > 0:
-				b.village.housing += b.data.housing + b.data.housing_per_level * (b.level - 1)
+				b.village.housing += world.buildings.housing_of(b)
 			if b.data.id == "barracks":
 				b.village.barracks_level = maxi(b.village.barracks_level, b.level)
 	for v in list:
@@ -147,7 +147,8 @@ func queued(v: Village) -> int:
 	var n := 0
 	for b in world.buildings.list:
 		if b.village == v:
-			n += b.queue.size()
+			# heróis chamados não ocupam moradia
+			n += b.queue.filter(func(q): return not str(q).begins_with("hero:")).size()
 	return n
 
 func total_housing() -> int:
@@ -160,15 +161,6 @@ func tick(delta: float) -> void:
 	for v in list:
 		if not v.standing():
 			continue
-		if not world.is_night and population(v) + queued(v) < v.housing and population() < World.MAX_POPULATION and Game.stock.get_amount("food") >= FOOD_PER_VILLAGER:
-			v.growth += delta
-			if v.growth >= GROWTH_TIME / world.life.growth_bonus(v):
-				v.growth = 0.0
-				Game.stock.pay({"food": FOOD_PER_VILLAGER})
-				var u := world.units.spawn("villager", world.free_near(v.hall.cell + Vector2i(1, 4)), v)
-				Sound.at("villager", u.position)
-				world.fx.text(u.position + Vector2(0, -50), "Novo morador!", Color("b8f08a"))
-				Events.population_changed.emit()
 		if world.is_night:
 			v.flow.poll()
 			v.flow_wait -= delta

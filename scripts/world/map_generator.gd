@@ -17,6 +17,17 @@ const REGIONS := [
 	{"name": "Bosque de Cristal", "tile": T.FOREST, "at": Vector2i(54, 54), "level": 4},
 	{"name": "Terras Profanas", "tile": T.ASH, "at": Vector2i(202, 52), "level": 5},
 ]
+## Onde a vila nasce muda com a semente: o bioma do vale central e o que ele favorece.
+const START_BIOMES := [
+	{"name": "Vale de Brasaforte", "short": "Vale verde", "tile": T.GRASS, "rate": {}, "text": "Equilibrado: nada sobra, nada falta."},
+	{"name": "Vale Gelado", "short": "Gelo", "tile": T.SNOW, "rate": {"food": 0.7, "stone": 1.2, "iron": 1.25}, "text": "Frio: comida -30%, pedra +20% e ferro +25%."},
+	{"name": "Oásis das Dunas", "short": "Deserto", "tile": T.SAND, "rate": {"wood": 0.6, "food": 0.85, "gold": 1.4, "stone": 1.1}, "text": "Seco: madeira -40% e comida -15%, ouro +40%."},
+	{"name": "Coração da Selva", "short": "Selva", "tile": T.FOREST, "rate": {"wood": 1.3, "food": 1.15, "stone": 0.75}, "text": "Selva densa: madeira +30% e comida +15%, pedra -25%.", "lush": true},
+	{"name": "Brejo das Brumas", "short": "Pântano", "tile": T.MARSH, "rate": {"food": 1.2, "wood": 0.9, "stone": 0.8}, "text": "Úmido: comida +20%, madeira -10% e pedra -20%."},
+]
+## Selva: as florestas do mapa ganham palmeiras e copas largas no lugar dos pinheiros.
+static var lush := false
+
 const CLIFF := {T.SNOW: "snow", T.SAND: "sand", T.ROCK: "rock", T.ASH: "rock"}
 ## Recursos por bioma: [chance, tipo]; avaliados em sequência.
 const FLORA := {
@@ -42,6 +53,19 @@ var rough := FastNoiseLite.new()
 const LEGACY_SEED := 1207
 ## Centro de cada região neste mundo (a posição muda com a semente).
 var spots: Array[Vector2i] = []
+## Bioma e nome de cada região neste mundo (o vale central muda com a semente).
+var biome := 0
+var region_tiles: Array[int] = []
+var region_names: Array[String] = []
+
+func region_name(i: int) -> String:
+	return region_names[i] if i < region_names.size() else REGIONS[i].name
+
+func region_tile(i: int) -> int:
+	return region_tiles[i] if i < region_tiles.size() else REGIONS[i].tile
+
+func biome_rate(kind: String) -> float:
+	return float(START_BIOMES[biome].rate.get(kind, 1.0))
 
 static func generate(seed_value: int) -> MapGenerator:
 	var g := MapGenerator.new()
@@ -68,6 +92,22 @@ func _run(seed_value: int) -> void:
 	for r in REGIONS:
 		spots.append(r.at)
 	var legacy := seed_value == LEGACY_SEED
+	for r in REGIONS:
+		region_tiles.append(r.tile)
+		region_names.append(r.name)
+	if not legacy:
+		var pick := RandomNumberGenerator.new()
+		pick.seed = seed_value * 31 + 7
+		biome = pick.randi() % START_BIOMES.size()
+		var b: Dictionary = START_BIOMES[biome]
+		# a região que já tinha esse bioma vira campo, para o mundo não repetir
+		for i in range(1, REGIONS.size()):
+			if region_tiles[i] == b.tile and b.tile != T.GRASS:
+				region_tiles[i] = T.GRASS
+				region_names[i] = "Campos do Meio"
+		region_tiles[0] = b.tile
+		region_names[0] = b.name
+	lush = START_BIOMES[biome].get("lush", false)
 	if not legacy:
 		# troca os biomas de lugar (o Vale fica sempre no centro)
 		for i in range(spots.size() - 1, 1, -1):
@@ -93,7 +133,7 @@ func _run(seed_value: int) -> void:
 			var edge := mini(mini(x, y), mini(SIZE - 1 - x, SIZE - 1 - y))
 			# cantos arredondados + litoral irregular
 			var corner := maxf(0.0, Vector2(x - 128, y - 128).length() - 138.0) * 0.9
-			tiles[i] = T.WATER if edge - corner < 11.0 + rough.get_noise_2d(x, y) * 9.0 else REGIONS[best].tile
+			tiles[i] = T.WATER if edge - corner < 11.0 + rough.get_noise_2d(x, y) * 9.0 else region_tiles[best]
 	if legacy:
 		_river(Vector2(150, 8), Vector2(166, 248), 13.0)
 		_river(Vector2(8, 160), Vector2(152, 172), 10.0)
@@ -200,7 +240,6 @@ func _decorate() -> void:
 			var t := tile(c)
 			if t in [T.WATER, T.PATH, T.BRIDGE] or keep.has(c):
 				continue
-			var region: Dictionary = REGIONS[region_map[y * SIZE + x]]
 			var d := Vector2(c - spots[region_map[y * SIZE + x]]).length()
 			if d < 10.5:
 				continue
@@ -260,7 +299,10 @@ static func node_sprite(kind: String, t: int, c: Vector2i) -> String:
 				T.MARSH: return "dark_0" if h < 45 else "dead_%d" % (h % 2)
 				T.ASH: return "dead_%d" % (h % 2)
 				T.ROCK: return "pine_%d" % (h % 2)
-				T.FOREST: return "pine_%d" % (h % 2) if h < 45 else "oak_%d" % (h % 3)
+				T.FOREST:
+					if lush:
+						return "palm" if h < 34 else ("apple" if h < 44 else "oak_%d" % (h % 3))
+					return "pine_%d" % (h % 2) if h < 45 else "oak_%d" % (h % 3)
 			return "apple" if h < 12 else ("pine_0" if h < 26 else "oak_%d" % (h % 3))
 		"rock":
 			return {T.SNOW: "snowrock", T.SAND: "sandrock"}.get(t, "rock_%d" % (h % 2))

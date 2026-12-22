@@ -51,8 +51,8 @@ func _add(at: Vector2, coins: int, g: Dictionary) -> void:
 		world.entities.add_child(s)
 	else:
 		s = pool.pop_back()
-	s.texture = Db.tex("icon_gold" if coins > 0 else "ui/i_" + {"weapon": "sword", "armor": "up", "charm": "star"}[g.slot])
-	s.modulate = Color.WHITE if coins > 0 else Gear.color(g)
+	s.texture = Db.tex("icon_gold") if coins > 0 else Gear.icon(g)
+	s.modulate = Color.WHITE
 	s.offset = Vector2(0, -6)
 	s.position = Iso.to_screen(at)
 	s.visible = true
@@ -108,4 +108,4 @@ func from_array(a: Array) -> void:
 		if int(e[2]) > 0:
 			_add(at, int(e[2]), {})
 		elif Gear.valid(e[3]):
-			_add(at, 0, e[3])
+			_add(at, 0, Gear.fix(e[3]))

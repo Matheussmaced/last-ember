@@ -7,6 +7,8 @@ var grid := GridContainer.new()
 var key := ""
 var slots: Array = [] ## [herói, botão, barra de vida]
 
+var top := 40.0 ## o HUD põe a barra logo abaixo do relógio
+
 func _init(manager: UIManager) -> void:
 	ui = manager
 	add_theme_stylebox_override("panel", UITheme.box("panel", 6, Vector2(5, 4)))
@@ -99,7 +101,7 @@ func _process(_delta: float) -> void:
 		_rebuild(list)
 		reset_size()
 	visible = not list.is_empty()
-	position = Vector2(get_parent().size.x - size.x - 4, 40)
+	position = Vector2(get_parent().size.x - size.x - 4, top)
 	for s in slots:
 		var u: Unit = s[0]
 		var b: Button = s[1]

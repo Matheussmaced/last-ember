@@ -22,7 +22,7 @@ const HAIR := ["original", "2a2028", "5c3420", "a8642e", "e0b04a", "c83a28", "e8
 const SKIN := ["original", "ffdcc0", "e8b48c", "c88a5c", "96603c", "6a4028"]
 
 static func defaults() -> Dictionary:
-	return {"class": "guerreiro", "name": "Aldren", "cloth": "original", "hair": "original", "skin": "original", "pants": "original", "style": "curto", "hat": "nenhum"}
+	return {"class": "guerreiro", "name": "Aldren", "cloth": "original", "hair": "original", "skin": "original", "pants": "original", "visual": 0}
 
 ## Garante um dicionário de aparência válido (salvamentos antigos ou editados).
 static func clean(d: Dictionary) -> Dictionary:
@@ -30,8 +30,11 @@ static func clean(d: Dictionary) -> Dictionary:
 	if CLASSES.has(d.get("class", "")): o["class"] = d["class"]
 	var n := str(d.get("name", "")).strip_edges().left(14)
 	if n != "": o["name"] = n
-	for k in [["cloth", CLOTH], ["hair", HAIR], ["skin", SKIN], ["pants", CLOTH], ["style", ExplorerArt.STYLES.keys()], ["hat", ExplorerArt.HATS.keys()]]:
+	for k in [["cloth", CLOTH], ["hair", HAIR], ["skin", SKIN], ["pants", CLOTH]]:
 		if d.get(k[0], "") in k[1]: o[k[0]] = d[k[0]]
+	var v = d.get("visual", 0)
+	if (v is int or v is float) and int(v) >= 0 and int(v) < ExplorerArt.LOOKS.size():
+		o["visual"] = int(v)
 	return o
 
 static func material(look: Dictionary, big := false, body := false) -> ShaderMaterial:

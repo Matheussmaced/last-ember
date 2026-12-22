@@ -26,10 +26,6 @@ uniform vec3 arm = vec3(999.0, 0.0, 0.0); // braço estendido: x mínimo, y mín
 uniform vec2 pivot = vec2(0.0);
 uniform float swing = 0.0;
 uniform float seat = 0.0; // montado: nada abaixo desta linha do desenho
-uniform float legs_on = 0.0; // pernas com joelho desenhadas aqui, nas cores do desenho
-uniform vec4 pants : source_color = vec4(0.3, 0.25, 0.3, 1.0);
-uniform vec4 boots : source_color = vec4(0.25, 0.16, 0.12, 1.0);
-uniform float thick = 1.5;
 varying vec4 tint;
 vec3 paint(vec3 src, vec3 to, float mid) {
 	float l = max(src.r, max(src.g, src.b)) / mid;
@@ -43,20 +39,6 @@ vec4 dye(vec4 c, vec4 m) {
 	return c;
 }
 void vertex() { tint = COLOR; }
-float segment(vec2 p, vec2 a, vec2 b) {
-	vec2 ab = b - a;
-	return length(p - a - ab * clamp(dot(p - a, ab) / max(0.01, dot(ab, ab)), 0.0, 1.0));
-}
-// uma perna: coxa, canela e bota, com contorno
-vec4 limb(vec2 p, vec2 h, vec2 k, vec2 f, float toe) {
-	float thigh = segment(p, h, k);
-	float shin = segment(p, k, f);
-	float shoe = segment(p, f, f + vec2(toe, 0.0));
-	if (shoe <= thick || (shin <= thick && p.y > mix(k.y, f.y, 0.45))) return vec4(boots.rgb * (p.y < f.y ? 1.15 : 0.85), 1.0);
-	if (min(thigh, shin) <= thick) return vec4(pants.rgb * (p.x < h.x - 0.5 ? 0.82 : 1.0), 1.0);
-	if (min(min(thigh, shin), shoe) <= thick + 1.0 && p.y > h.y) return vec4(0.11, 0.08, 0.13, 1.0);
-	return vec4(0.0);
-}
 void fragment() {
 	vec2 size = 1.0 / TEXTURE_PIXEL_SIZE;
 	vec2 p = floor(UV * size) - vec2(column * cell.x, 0.0);
@@ -67,20 +49,14 @@ void fragment() {
 	vec2 from = vec2(0.0); // ponto do desenho usado neste pixel
 	float shade = 1.0;
 	float sy = p.y - down;
-	if (sy <= foot && (sy <= hip || ((cape > 0.5 || legs_on > 0.5) && seat < 0.5))) {
+	if (sy <= foot && (sy <= hip || (cape > 0.5 && seat < 0.5))) {
 		float sx = p.x - floor(lean * max(0.0, hip - sy) / max(1.0, hip) * 1.25 + 0.5);
 		if (sy > hip) sx -= floor(sin(phase * 2.0) * gait * (sy - hip) / max(1.0, foot - hip) + 0.5);
 		if (sy < neck) { sx -= floor(look.x + 0.5); sy = min(sy - floor(look.y + 0.5), neck + 1.0); }
 		from = vec2(sx, sy);
 		if (inside(from)) c = textureLod(TEXTURE, (from + vec2(column * cell.x, 0.0) + 0.5) / size, 0.0);
 		if (from.x >= arm.x && from.y >= arm.y && from.y <= arm.z) c = vec4(0.0);
-		if (sy > hip) {
-			// abaixo do quadril ficam a capa e o que a mão segura (escudo, lâmina); as pernas são desenhadas à parte
-			float off = abs(from.x - rig.x);
-			bool held = legs_on > 0.5 && ((off > 6.0 && sy <= hip + 5.0) || (off > 9.5 && sy < foot - 2.0));
-			bool cloak = cape > 0.5 && textureLod(mask, (from + vec2(column * cell.x, 0.0) + 0.5) / size, 0.0).r >= 0.5;
-			if (!(held || cloak)) c = vec4(0.0);
-		}
+		if (sy > hip && !(cape > 0.5 && textureLod(mask, (from + vec2(column * cell.x, 0.0) + 0.5) / size, 0.0).r >= 0.5)) c = vec4(0.0);
 	}
 	// braço com a ferramenta, girando no ombro
 	if (arm.x < 900.0) {
@@ -92,63 +68,51 @@ void fragment() {
 			if (h.a > 0.5) { c = h; from = q; }
 		}
 	}
-	// pernas (atrás do tronco): cada pé anda inteiro, sem esticar nem recortar o desenho
-	bool drawn = false;
-	if (c.a < 0.5 && legs_on > 0.5) {
-		float top = hip - 1.0 + down;
-		vec2 q = p + 0.5;
+	// pernas: as do próprio desenho, cada uma inclinada no passo e encurtada ao subir (o joelho dobra),
+	// sem trocar cor nem contorno da arte
+	if (c.a < 0.5) {
+		float top = hip - 2.0;
+		float len = max(3.0, foot - top);
 		for (int k = 0; k < 2; k++) {
 			float side = k == 0 ? 1.0 : -1.0;
-			vec2 h = vec2(rig.x + side * 2.2, top);
-			vec2 kn; vec2 f;
-			if (seat > 1.5) { // montado, de frente ou de costas: uma perna de cada lado
-				h = vec2(rig.x + side * 3.0, top);
-				kn = h + vec2(side * 4.0, 2.5);
-				f = kn + vec2(0.0, 5.0);
-			} else if (seat > 0.5) { // de lado: a perna de fora dobrada sobre o cavalo
-				if (k == 1) continue;
-				h = vec2(rig.x, top);
-				kn = h + vec2(5.0, 2.5);
-				f = kn + vec2(-1.5, 5.5);
-			} else {
-				float a = phase + (k == 0 ? 0.0 : PI);
-				float up = max(0.0, sin(a)) * gait;
-				f = vec2(h.x - cos(a) * 4.0 * gait * travel, foot - 0.5 - floor(up * 3.0 + 0.5));
-				float bend = up * 1.8 * (travel < 0.0 ? -1.0 : 1.0) + min(crouch, 7.0) * 0.55;
-				if (crouch > 4.0) f.x += 3.0;
-				kn = (h + f) * 0.5 + vec2(bend, 0.0);
-			}
-			vec4 l = limb(q, h, kn, f, travel < 0.0 ? -1.5 : 1.5);
-			if (l.a > 0.5) {
-				c = l;
-				if (k == 1) c.rgb *= 0.78;
-				drawn = true;
-				if (l.r > 0.12) break;
-			}
-		}
-	}
-	if (c.a < 0.5) {
-		for (int k = 0; k < 2 && seat < 0.5 && legs_on < 0.5; k++) {
-			float side = k == 0 ? 1.0 : -1.0;
 			float a = phase + (k == 0 ? 0.0 : PI);
-			float lift = floor(max(0.0, sin(a)) * 2.0 * gait + 0.5);
-			float dx = floor(-cos(a) * stride * 0.5 * gait * travel + 0.5);
-			if (robe > 0.5) { lift = 0.0; dx = floor(sin(phase) * gait + 0.5); }
-			vec2 s = vec2(p.x - dx, p.y + lift);
-			if (s.y <= hip - 3.0 || !inside(s)) continue;
-			if (robe < 0.5 && (s.x - rig.x) * side < (k == 0 ? -0.5 : 0.0)) continue;
-			if (s.x >= arm.x && s.y >= arm.y && s.y <= arm.z) continue;
-			vec4 l = textureLod(TEXTURE, (s + vec2(column * cell.x, 0.0) + 0.5) / size, 0.0);
-			if (cape > 0.5 && textureLod(mask, (s + vec2(column * cell.x, 0.0) + 0.5) / size, 0.0).r > 0.5) continue;
-			if (l.a > 0.5) {
-				c = l;
-				from = s;
-				if (k == 1 && robe < 0.5) shade = 1.0 - 0.18 * gait;
-				break;
+			float up = max(0.0, sin(a)) * gait;
+			float lift = floor(up * 1.6 + 0.5);
+			float reach = -cos(a) * min(stride * 0.45, 1.6) * gait * travel;
+			float knee = 0.0;
+			// nenhuma perna se afasta do meio do corpo: elas cruzam, sem abrir fresta entre si
+			reach = side > 0.0 ? min(reach, 0.0) : max(reach, 0.0);
+			if (robe > 0.5) { lift = 0.0; reach = sin(phase) * gait; knee = 0.0; }
+			if (seat > 1.5) { lift = 3.0; reach = side * 2.5; knee = side * 1.0; }
+			else if (seat > 0.5) { if (k == 1) continue; lift = 4.0; reach = 3.0; knee = 1.5; }
+			// agachado: o quadril desce e os pés ficam no chão, um pouco à frente
+			float squat = min(max(0.0, down), len * 0.55);
+			reach += squat * 0.5 * (travel < 0.0 ? -1.0 : 1.0);
+			// a perna inteira se desloca como um bloco: nenhuma linha some nem se parte
+			vec2 low = vec2(p.x - floor(reach + knee + 0.5), p.y + lift);
+			vec2 high = low;
+			float kneey = top;
+			bool got = false;
+			for (int seg = 0; seg < 2; seg++) {
+				vec2 s = seg == 0 ? low : high;
+				if (seg == 1 || s.y < top) continue;
+				if (!inside(s) || s.y > foot) continue;
+				if (robe < 0.5 && (s.x - rig.x) * side < (k == 0 ? -0.5 : 0.0)) continue;
+				if (s.x >= arm.x && s.y >= arm.y && s.y <= arm.z) continue;
+				if (cape > 0.5 && textureLod(mask, (s + vec2(column * cell.x, 0.0) + 0.5) / size, 0.0).r > 0.5) continue;
+				vec4 l = textureLod(TEXTURE, (s + vec2(column * cell.x, 0.0) + 0.5) / size, 0.0);
+				if (l.a > 0.5) {
+					c = l;
+					from = s;
+					if (k == 1 && robe < 0.5) shade = 1.0 - 0.16 * max(gait, seat > 0.5 ? 1.0 : 0.0);
+					got = true;
+					break;
+				}
 			}
+			if (got) break;
 		}
 	}
-	if (c.a > 0.0 && !drawn) c = dye(c, textureLod(mask, (from + vec2(column * cell.x, 0.0) + 0.5) / size, 0.0));
+	if (c.a > 0.0) c = dye(c, textureLod(mask, (from + vec2(column * cell.x, 0.0) + 0.5) / size, 0.0));
 	c.rgb *= shade;
 	COLOR = c * tint;
 }

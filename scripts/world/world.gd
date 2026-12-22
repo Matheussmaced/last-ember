@@ -3,7 +3,13 @@ class_name World
 extends Node2D
 
 const START_HALL := Vector2i(126, 126)
-const NODE_AMOUNT := {"tree": 60.0, "rock": 100.0, "iron": 80.0, "gold": 70.0, "berry": 80.0}
+const NODE_AMOUNT := {"tree": 110.0, "rock": 160.0, "iron": 120.0, "gold": 100.0, "berry": 130.0}
+## Rebrota natural: a cada SPREAD_EVERY segundos de dia, recursos se espalham para casas vizinhas.
+const SPREAD_EVERY := 40.0
+## Chance de cada tipo se espalhar (minério é mais lento que floresta).
+const SPREAD_CHANCE := {"tree": 1.0, "berry": 0.8, "rock": 0.45, "iron": 0.3, "gold": 0.25}
+## Quantos vizinhos (raio 2) uma casa pode ter antes de parar de receber brotos.
+const SPREAD_CROWD := 5
 ## Quanto de cada recurso cada vila sempre tem por perto (repõe ao amanhecer).
 const NEARBY := {"tree": 34, "rock": 10, "iron": 6, "gold": 5, "berry": 8}
 const RESPAWN_DAYS := 1
@@ -13,6 +19,9 @@ var map: MapGenerator
 var nodes: Dictionary = {}
 var node_left: Dictionary = {}
 var depleted: Dictionary = {}
+## Velocidade do jogo: 0 pausa o mundo (a câmera continua), 1 a 3 aceleram.
+var speed := 1
+var spread_timer := SPREAD_EVERY
 var terrain_block := PackedByteArray()
 var astar := AStarGrid2D.new()
 var path_ok := true
@@ -102,6 +111,9 @@ func _ready() -> void:
 	else:
 		_restore(Game.world_data)
 	scenery.setup(self)
+	if Game.tasks_done < 0:
+		Game.tasks_done = 0
+		TaskGuide.catch_up(self)
 	exploration.build_pois()
 	exploration.spawn_guards()
 	villages.roads_ready = true
@@ -163,6 +175,8 @@ func _new_village() -> void:
 	_first_champion()
 	exploration.reveal(hall.center(), 20.0)
 	Game.inventory.add("potion", 2)
+	var b: Dictionary = MapGenerator.START_BIOMES[map.biome]
+	Events.message.emit("Sua vila nasceu em: %s. %s" % [b.name, b.text])
 
 # ---------- terreno e caminhos ----------
 func refresh_ground() -> void:
@@ -262,7 +276,12 @@ func body_hits(p: Vector2) -> bool:
 
 # ---------- recursos ----------
 func node_amount(c: Vector2i) -> float:
-	return node_left.get(c, NODE_AMOUNT[nodes[c]])
+	return node_left.get(c, node_full(c))
+
+## Quanto um recurso cheio rende: cresce 8% por estágio da vila mais próxima.
+func node_full(c: Vector2i) -> float:
+	var v := villages.nearest(Vector2(c)) if villages else null
+	return NODE_AMOUNT[nodes[c]] * (1.0 + 0.08 * (v.stage if v else 0))
 
 func harvest(c: Vector2i, amount: float) -> float:
 	var have := node_amount(c)
@@ -311,6 +330,45 @@ func _replenish_nodes() -> void:
 				if _can_sprout(c):
 					_sprout(c, kind)
 					missing -= 1
+
+## Rebrota natural: em volta de cada vila, recursos existentes brotam em casas livres ao lado.
+## Nunca no centro da vila (raio 9), nunca grudado em construções, e para quando a área fica cheia.
+func spread_nodes(per_village: int) -> int:
+	var made := 0
+	for v in villages.list:
+		if not v.standing():
+			continue
+		var center := v.hall.cell
+		var around: Array[Vector2i] = []
+		for c in nodes:
+			var d := Vector2(c - center).length()
+			if d >= 7.0 and d <= 28.0:
+				around.append(c)
+		if around.is_empty():
+			continue
+		var left := per_village + v.stage / 2
+		for attempt in per_village * 12:
+			if left <= 0:
+				break
+			var from: Vector2i = around.pick_random()
+			var kind: String = nodes.get(from, "")
+			if kind == "" or randf() > SPREAD_CHANCE.get(kind, 0.5):
+				continue
+			var c := from + Vector2i(randi_range(-2, 2), randi_range(-2, 2))
+			if c == from or nodes.has(c) or Vector2(c - center).length() < 9.0 or not _can_sprout(c) or _crowd(c) >= SPREAD_CROWD:
+				continue
+			_sprout(c, kind)
+			left -= 1
+			made += 1
+	return made
+
+func _crowd(c: Vector2i) -> int:
+	var n := 0
+	for y in range(-2, 3):
+		for x in range(-2, 3):
+			if nodes.has(c + Vector2i(x, y)):
+				n += 1
+	return n
 
 func _can_sprout(c: Vector2i) -> bool:
 	if not MapGenerator.inside(c) or is_solid(c) or map.tile(c) in [MapGenerator.T.PATH, MapGenerator.T.COBBLE, MapGenerator.T.BRIDGE]:
@@ -647,6 +705,7 @@ func end_night(victory: bool) -> void:
 	villages.release_all()
 	_respawn_nodes()
 	_replenish_nodes()
+	spread_nodes(6)
 	time_left = Game.settings.day_seconds
 	Game.check_milestones()
 	Events.buildings_changed.emit()
@@ -700,7 +759,8 @@ func _process(delta: float) -> void:
 	var dir := Vector2(_key(KEY_D) - _key(KEY_A), _key(KEY_S) - _key(KEY_W))
 	if dir != Vector2.ZERO:
 		follow = true
-	step(delta, dir)
+	for k in speed:
+		step(delta, dir)
 	_pan(delta)
 	if build_id != "":
 		_update_ghost(get_global_mouse_position())
@@ -764,6 +824,11 @@ func step(delta: float, input_dir := Vector2.ZERO) -> void:
 	combat.tick(delta)
 	champions.tick(delta)
 	loot.tick(delta)
+	if not is_night:
+		spread_timer -= delta
+		if spread_timer <= 0.0:
+			spread_timer = SPREAD_EVERY
+			spread_nodes(2)
 	visit_timer -= delta
 	if visit_timer <= 0.0:
 		visit_timer = 0.4
@@ -853,6 +918,8 @@ func to_dict() -> Dictionary:
 	for b in buildings.list:
 		var d := b.to_dict()
 		d["queue"] = b.queue.duplicate()
+		if b.upgrade_left > 0.0:
+			d["upgrade"] = [b.upgrade_left, b.upgrade_total]
 		bs.append(d)
 	var dep := []
 	for c in depleted:
@@ -901,9 +968,14 @@ func _restore(d: Dictionary) -> void:
 		b.hp = clampf(float(s.hp), 0.0, b.max_hp())
 		b.ruined = bool(s.ruined) and not b.is_site() # versões antigas arruinavam obras
 		for q in s.get("queue", []):
-			if Db.units.has(q):
+			if Db.units.has(q) or (str(q).begins_with("hero:") and Champions.CLASSES.has(str(q).substr(5))):
 				b.queue.append(q)
-				b.train_left = Db.units[q].train_time
+		if not b.queue.is_empty():
+			b.train_left = buildings.queue_time(b, b.queue[0])
+		var up: Array = s.get("upgrade", [])
+		if up.size() == 2 and b.level < b.data.max_level:
+			b.upgrade_left = float(up[0])
+			b.upgrade_total = maxf(float(up[1]), b.upgrade_left)
 		if b.ruined:
 			buildings.on_destroyed(b)
 		b.refresh()
@@ -952,10 +1024,11 @@ func _clean_champ(s: Dictionary) -> Dictionary:
 	c.points = int(s.get("points", 0))
 	for k in c.ups:
 		c.ups[k] = int(s.get("ups", {}).get(k, 0))
-	for slot in c.gear:
-		var g: Variant = s.get("gear", {}).get(slot, {})
-		if Gear.valid(g):
-			c.gear[slot] = g
+	var saved: Dictionary = s.get("gear", {})
+	for key in saved:
+		var g := Gear.fix(saved[key])
+		if not g.is_empty():
+			c.gear[g.slot] = g
 	return c
 
 ## Só salva de dia; sair à noite retorna ao anoitecer.

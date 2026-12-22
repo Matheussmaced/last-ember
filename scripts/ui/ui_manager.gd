@@ -176,6 +176,8 @@ func _key(event: InputEventKey) -> void:
 				else: hud.hero_bar.select_all()
 			KEY_Z: next_idle()
 			KEY_SPACE: focus_hero()
+			KEY_PAUSE, KEY_L: hud._toggle_pause()
+			KEY_PLUS, KEY_EQUAL, KEY_KP_ADD: hud._cycle_speed()
 
 func _say(err: String) -> void:
 	if err != "":

@@ -29,6 +29,8 @@ extends Resource
 ## Moradia: vagas no nível 1 e por nível.
 @export var housing := 0
 @export var housing_per_level := 0
+## Máximo de moradores que a construção abriga, por mais que suba de nível.
+@export var housing_cap := 99
 ## Recursos que os moradores podem entregar aqui.
 @export var dropoff: PackedStringArray = []
 ## Bônus de coleta por nível para quem entrega aqui.

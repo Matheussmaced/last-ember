@@ -19,6 +19,9 @@ var mood := 50.0
 var goodwill := 0.0 ## atenção recente do herói
 var memory := 0.0 ## lembrança das últimas noites
 var coins := 0.0
+var decrees: Array[String] = [] ## decretos do prefeito em vigor
+var speech_day := -1 ## último dia em que o prefeito discursou
+var taxes := 0.0
 
 func center() -> Vector2:
 	return hall.center()

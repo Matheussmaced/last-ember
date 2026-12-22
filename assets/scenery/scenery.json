@@ -5,124 +5,134 @@
 		"y": 63.0
 	},
 	"archer_tower_lv1": {
-		"lit": true,
-		"x": 39.0,
-		"y": 101.0
+		"lit": false,
+		"x": 35.0,
+		"y": 98.0
 	},
 	"archer_tower_lv10": {
-		"lit": true,
-		"x": 44.0,
-		"y": 166.0
+		"lit": false,
+		"x": 58.0,
+		"y": 158.0
 	},
 	"archer_tower_lv2": {
-		"lit": true,
-		"x": 39.0,
-		"y": 104.0
+		"lit": false,
+		"x": 38.0,
+		"y": 105.0
 	},
 	"archer_tower_lv3": {
-		"lit": true,
-		"x": 44.0,
-		"y": 108.0
+		"lit": false,
+		"x": 40.0,
+		"y": 110.0
 	},
 	"archer_tower_lv4": {
-		"lit": true,
-		"x": 44.0,
-		"y": 128.0
+		"lit": false,
+		"x": 42.0,
+		"y": 117.0
 	},
 	"archer_tower_lv5": {
-		"lit": true,
-		"x": 44.0,
-		"y": 131.0
+		"lit": false,
+		"x": 45.0,
+		"y": 124.0
 	},
 	"archer_tower_lv6": {
-		"lit": true,
-		"x": 44.0,
-		"y": 135.0
+		"lit": false,
+		"x": 47.0,
+		"y": 131.0
 	},
 	"archer_tower_lv7": {
-		"lit": true,
-		"x": 44.0,
-		"y": 138.0
+		"lit": false,
+		"x": 51.0,
+		"y": 139.0
 	},
 	"archer_tower_lv8": {
-		"lit": true,
-		"x": 44.0,
-		"y": 142.0
+		"lit": false,
+		"x": 53.0,
+		"y": 144.0
 	},
 	"archer_tower_lv9": {
-		"lit": true,
-		"x": 44.0,
-		"y": 147.0
+		"lit": false,
+		"x": 55.0,
+		"y": 151.0
 	},
 	"ballista_tower_lv1": {
-		"lit": true,
-		"x": 39.0,
-		"y": 68.0
+		"lit": false,
+		"x": 33.0,
+		"y": 101.0
 	},
 	"ballista_tower_lv10": {
-		"lit": true,
-		"x": 44.0,
-		"y": 166.0
+		"lit": false,
+		"x": 53.0,
+		"y": 162.0
 	},
 	"ballista_tower_lv2": {
-		"lit": true,
-		"x": 39.0,
-		"y": 72.0
+		"lit": false,
+		"x": 35.0,
+		"y": 108.0
 	},
 	"ballista_tower_lv3": {
-		"lit": true,
-		"x": 44.0,
-		"y": 75.0
+		"lit": false,
+		"x": 37.0,
+		"y": 113.0
 	},
 	"ballista_tower_lv4": {
-		"lit": true,
-		"x": 44.0,
-		"y": 92.0
+		"lit": false,
+		"x": 39.0,
+		"y": 121.0
 	},
 	"ballista_tower_lv5": {
-		"lit": true,
-		"x": 44.0,
-		"y": 96.0
+		"lit": false,
+		"x": 41.0,
+		"y": 127.0
 	},
 	"ballista_tower_lv6": {
-		"lit": true,
+		"lit": false,
 		"x": 44.0,
-		"y": 99.0
+		"y": 134.0
 	},
 	"ballista_tower_lv7": {
-		"lit": true,
-		"x": 44.0,
-		"y": 102.0
+		"lit": false,
+		"x": 47.0,
+		"y": 143.0
 	},
 	"ballista_tower_lv8": {
-		"lit": true,
-		"x": 44.0,
-		"y": 115.0
+		"lit": false,
+		"x": 49.0,
+		"y": 150.0
 	},
 	"ballista_tower_lv9": {
-		"lit": true,
-		"x": 44.0,
-		"y": 147.0
+		"lit": false,
+		"x": 51.0,
+		"y": 157.0
+	},
+	"banner": {
+		"lit": false,
+		"x": 5.0,
+		"y": 34.0
 	},
 	"barracks_0": {
-		"lit": true,
-		"x": 68.0,
-		"y": 103.0
+		"lit": false,
+		"x": 58.0,
+		"y": 82.0
 	},
 	"barracks_1": {
-		"lit": true,
-		"x": 68.0,
-		"y": 103.0
+		"lit": false,
+		"x": 63.0,
+		"y": 90.0
 	},
 	"barracks_2": {
-		"lit": true,
-		"x": 68.0,
-		"y": 103.0
+		"lit": false,
+		"x": 69.0,
+		"y": 97.0
 	},
 	"barrels": {
-		"lit": true,
-		"x": 14.0,
-		"y": 17.0
+		"lit": false,
+		"x": 9.0,
+		"y": 21.0
+	},
+	"barricade": {
+		"lit": false,
+		"x": 25.0,
+		"y": 25.0
 	},
 	"berry": {
 		"lit": true,
@@ -130,24 +140,24 @@
 		"y": 21.0
 	},
 	"blacksmith_0": {
-		"lit": true,
+		"lit": false,
 		"x": 41.0,
-		"y": 99.0
+		"y": 64.0
 	},
 	"blacksmith_1": {
-		"lit": true,
-		"x": 41.0,
-		"y": 104.0
+		"lit": false,
+		"x": 45.0,
+		"y": 70.0
 	},
 	"blacksmith_2": {
-		"lit": true,
-		"x": 41.0,
-		"y": 108.0
+		"lit": false,
+		"x": 49.0,
+		"y": 76.0
 	},
 	"bones": {
 		"lit": false,
-		"x": 14.0,
-		"y": 9.0
+		"x": 8.0,
+		"y": 14.0
 	},
 	"cactus": {
 		"lit": true,
@@ -155,64 +165,69 @@
 		"y": 34.0
 	},
 	"campfire": {
-		"lit": true,
+		"lit": false,
 		"x": 14.0,
-		"y": 16.0
+		"y": 24.0
 	},
 	"cannon_tower_lv1": {
-		"lit": true,
-		"x": 39.0,
-		"y": 73.0
+		"lit": false,
+		"x": 33.0,
+		"y": 93.0
 	},
 	"cannon_tower_lv10": {
-		"lit": true,
-		"x": 44.0,
-		"y": 166.0
+		"lit": false,
+		"x": 55.0,
+		"y": 151.0
 	},
 	"cannon_tower_lv2": {
-		"lit": true,
-		"x": 39.0,
-		"y": 76.0
+		"lit": false,
+		"x": 36.0,
+		"y": 100.0
 	},
 	"cannon_tower_lv3": {
-		"lit": true,
-		"x": 44.0,
-		"y": 80.0
-	},
-	"cannon_tower_lv4": {
-		"lit": true,
-		"x": 44.0,
+		"lit": false,
+		"x": 38.0,
 		"y": 105.0
 	},
-	"cannon_tower_lv5": {
-		"lit": true,
-		"x": 44.0,
-		"y": 109.0
-	},
-	"cannon_tower_lv6": {
-		"lit": true,
-		"x": 44.0,
+	"cannon_tower_lv4": {
+		"lit": false,
+		"x": 40.0,
 		"y": 112.0
 	},
-	"cannon_tower_lv7": {
-		"lit": true,
-		"x": 44.0,
-		"y": 116.0
-	},
-	"cannon_tower_lv8": {
-		"lit": true,
-		"x": 44.0,
+	"cannon_tower_lv5": {
+		"lit": false,
+		"x": 43.0,
 		"y": 119.0
 	},
-	"cannon_tower_lv9": {
-		"lit": true,
+	"cannon_tower_lv6": {
+		"lit": false,
 		"x": 44.0,
-		"y": 147.0
+		"y": 124.0
+	},
+	"cannon_tower_lv7": {
+		"lit": false,
+		"x": 48.0,
+		"y": 132.0
+	},
+	"cannon_tower_lv8": {
+		"lit": false,
+		"x": 50.0,
+		"y": 137.0
+	},
+	"cannon_tower_lv9": {
+		"lit": false,
+		"x": 53.0,
+		"y": 144.0
+	},
+	"cart": {
+		"lit": false,
+		"x": 16.0,
+		"y": 31.0
 	},
 	"chest": {
-		"lit": true,
-		"x": 13.0,
-		"y": 20.0
+		"lit": false,
+		"x": 10.0,
+		"y": 19.0
 	},
 	"cliff_grass_1": {
 		"lit": true,
@@ -254,6 +269,11 @@
 		"x": 24.0,
 		"y": 65.0
 	},
+	"crate": {
+		"lit": false,
+		"x": 12.0,
+		"y": 19.0
+	},
 	"crystal": {
 		"lit": true,
 		"x": 30.0,
@@ -294,110 +314,120 @@
 		"x": 70.0,
 		"y": 79.0
 	},
+	"fence": {
+		"lit": false,
+		"x": 15.0,
+		"y": 21.0
+	},
+	"fern": {
+		"lit": false,
+		"x": 13.0,
+		"y": 22.0
+	},
 	"fire_tower_lv1": {
-		"lit": true,
-		"x": 39.0,
-		"y": 80.0
-	},
-	"fire_tower_lv10": {
-		"lit": true,
-		"x": 44.0,
-		"y": 166.0
-	},
-	"fire_tower_lv2": {
-		"lit": true,
-		"x": 39.0,
-		"y": 83.0
-	},
-	"fire_tower_lv3": {
-		"lit": true,
-		"x": 44.0,
-		"y": 87.0
-	},
-	"fire_tower_lv4": {
-		"lit": true,
-		"x": 44.0,
-		"y": 97.0
-	},
-	"fire_tower_lv5": {
-		"lit": true,
-		"x": 44.0,
-		"y": 100.0
-	},
-	"fire_tower_lv6": {
-		"lit": true,
-		"x": 44.0,
+		"lit": false,
+		"x": 32.0,
 		"y": 104.0
 	},
-	"fire_tower_lv7": {
-		"lit": true,
-		"x": 44.0,
+	"fire_tower_lv10": {
+		"lit": false,
+		"x": 52.0,
+		"y": 167.0
+	},
+	"fire_tower_lv2": {
+		"lit": false,
+		"x": 34.0,
 		"y": 111.0
 	},
+	"fire_tower_lv3": {
+		"lit": false,
+		"x": 36.0,
+		"y": 118.0
+	},
+	"fire_tower_lv4": {
+		"lit": false,
+		"x": 38.0,
+		"y": 125.0
+	},
+	"fire_tower_lv5": {
+		"lit": false,
+		"x": 40.0,
+		"y": 132.0
+	},
+	"fire_tower_lv6": {
+		"lit": false,
+		"x": 43.0,
+		"y": 139.0
+	},
+	"fire_tower_lv7": {
+		"lit": false,
+		"x": 45.0,
+		"y": 146.0
+	},
 	"fire_tower_lv8": {
-		"lit": true,
-		"x": 44.0,
-		"y": 115.0
+		"lit": false,
+		"x": 47.0,
+		"y": 153.0
 	},
 	"fire_tower_lv9": {
-		"lit": true,
-		"x": 44.0,
-		"y": 147.0
+		"lit": false,
+		"x": 49.0,
+		"y": 160.0
 	},
 	"flowers": {
-		"lit": true,
-		"x": 18.0,
-		"y": 14.0
+		"lit": false,
+		"x": 11.0,
+		"y": 19.0
 	},
 	"frost_tower_lv1": {
-		"lit": true,
-		"x": 32.0,
-		"y": 91.0
+		"lit": false,
+		"x": 31.0,
+		"y": 102.0
 	},
 	"frost_tower_lv10": {
-		"lit": true,
-		"x": 44.0,
-		"y": 166.0
+		"lit": false,
+		"x": 52.0,
+		"y": 164.0
 	},
 	"frost_tower_lv2": {
-		"lit": true,
-		"x": 32.0,
-		"y": 94.0
+		"lit": false,
+		"x": 34.0,
+		"y": 108.0
 	},
 	"frost_tower_lv3": {
-		"lit": true,
-		"x": 44.0,
-		"y": 98.0
+		"lit": false,
+		"x": 36.0,
+		"y": 115.0
 	},
 	"frost_tower_lv4": {
-		"lit": true,
-		"x": 44.0,
-		"y": 107.0
-	},
-	"frost_tower_lv5": {
-		"lit": true,
-		"x": 44.0,
-		"y": 110.0
-	},
-	"frost_tower_lv6": {
-		"lit": true,
-		"x": 44.0,
-		"y": 114.0
-	},
-	"frost_tower_lv7": {
-		"lit": true,
-		"x": 44.0,
+		"lit": false,
+		"x": 38.0,
 		"y": 123.0
 	},
+	"frost_tower_lv5": {
+		"lit": false,
+		"x": 41.0,
+		"y": 130.0
+	},
+	"frost_tower_lv6": {
+		"lit": false,
+		"x": 43.0,
+		"y": 136.0
+	},
+	"frost_tower_lv7": {
+		"lit": false,
+		"x": 46.0,
+		"y": 145.0
+	},
 	"frost_tower_lv8": {
-		"lit": true,
-		"x": 44.0,
-		"y": 126.0
+		"lit": false,
+		"x": 48.0,
+		"y": 152.0
 	},
 	"frost_tower_lv9": {
-		"lit": true,
-		"x": 44.0,
-		"y": 147.0
+		"lit": false,
+		"x": 50.0,
+		"y": 157.0
 	},
 	"gate_0": {
 		"lit": false,
@@ -418,6 +448,11 @@
 		"lit": true,
 		"x": 22.0,
 		"y": 28.0
+	},
+	"hay": {
+		"lit": false,
+		"x": 14.0,
+		"y": 17.0
 	},
 	"house_0": {
 		"lit": true,
@@ -455,73 +490,73 @@
 		"y": 28.0
 	},
 	"lamp": {
-		"lit": true,
-		"x": 3.0,
+		"lit": false,
+		"x": 6.0,
 		"y": 35.0
 	},
 	"mage_tower_lv1": {
-		"lit": true,
-		"x": 32.0,
-		"y": 115.0
+		"lit": false,
+		"x": 33.0,
+		"y": 103.0
 	},
 	"mage_tower_lv10": {
-		"lit": true,
-		"x": 44.0,
-		"y": 166.0
+		"lit": false,
+		"x": 55.0,
+		"y": 165.0
 	},
 	"mage_tower_lv2": {
-		"lit": true,
-		"x": 32.0,
-		"y": 118.0
+		"lit": false,
+		"x": 36.0,
+		"y": 110.0
 	},
 	"mage_tower_lv3": {
-		"lit": true,
-		"x": 44.0,
-		"y": 122.0
+		"lit": false,
+		"x": 38.0,
+		"y": 117.0
 	},
 	"mage_tower_lv4": {
-		"lit": true,
-		"x": 44.0,
-		"y": 130.0
+		"lit": false,
+		"x": 41.0,
+		"y": 124.0
 	},
 	"mage_tower_lv5": {
-		"lit": true,
-		"x": 44.0,
-		"y": 134.0
+		"lit": false,
+		"x": 43.0,
+		"y": 131.0
 	},
 	"mage_tower_lv6": {
-		"lit": true,
-		"x": 44.0,
-		"y": 137.0
+		"lit": false,
+		"x": 45.0,
+		"y": 138.0
 	},
 	"mage_tower_lv7": {
-		"lit": true,
-		"x": 44.0,
-		"y": 146.0
+		"lit": false,
+		"x": 48.0,
+		"y": 144.0
 	},
 	"mage_tower_lv8": {
-		"lit": true,
-		"x": 44.0,
-		"y": 149.0
+		"lit": false,
+		"x": 50.0,
+		"y": 151.0
 	},
 	"mage_tower_lv9": {
-		"lit": true,
-		"x": 44.0,
-		"y": 153.0
+		"lit": false,
+		"x": 52.0,
+		"y": 158.0
 	},
 	"market_0": {
-		"lit": true,
-		"x": 47.0,
-		"y": 73.0
+		"lit": false,
+		"x": 40.0,
+		"y": 77.0
 	},
 	"market_1": {
-		"lit": true,
-		"x": 47.0,
-		"y": 85.0
+		"lit": false,
+		"x": 43.0,
+		"y": 81.0
 	},
 	"market_2": {
-		"lit": true,
-		"x": 47.0,
+		"lit": false,
+		"x": 46.0,
 		"y": 88.0
 	},
 	"mount_0_0_0": {
@@ -1475,34 +1510,39 @@
 		"y": 24.0
 	},
 	"oak_0": {
-		"lit": true,
-		"x": 28.0,
-		"y": 64.0
+		"lit": false,
+		"x": 27.0,
+		"y": 54.0
 	},
 	"oak_1": {
-		"lit": true,
-		"x": 33.0,
-		"y": 75.0
+		"lit": false,
+		"x": 31.0,
+		"y": 66.0
 	},
 	"oak_2": {
-		"lit": true,
-		"x": 24.0,
-		"y": 56.0
+		"lit": false,
+		"x": 39.0,
+		"y": 76.0
 	},
 	"palm": {
 		"lit": true,
 		"x": 24.0,
 		"y": 55.0
 	},
+	"pillar": {
+		"lit": false,
+		"x": 11.0,
+		"y": 37.0
+	},
 	"pine_0": {
-		"lit": true,
-		"x": 23.0,
-		"y": 67.0
+		"lit": false,
+		"x": 22.0,
+		"y": 63.0
 	},
 	"pine_1": {
-		"lit": true,
-		"x": 29.0,
-		"y": 84.0
+		"lit": false,
+		"x": 28.0,
+		"y": 78.0
 	},
 	"quarry_0": {
 		"lit": true,
@@ -1531,13 +1571,13 @@
 	},
 	"rock_0": {
 		"lit": false,
-		"x": 22.0,
-		"y": 27.0
+		"x": 14.0,
+		"y": 24.0
 	},
 	"rock_1": {
 		"lit": false,
 		"x": 22.0,
-		"y": 27.0
+		"y": 37.0
 	},
 	"rubble_1": {
 		"lit": false,
@@ -1560,9 +1600,9 @@
 		"y": 40.0
 	},
 	"ruin": {
-		"lit": true,
-		"x": 39.0,
-		"y": 66.0
+		"lit": false,
+		"x": 31.0,
+		"y": 54.0
 	},
 	"sandrock": {
 		"lit": true,
@@ -1585,14 +1625,14 @@
 		"y": 80.0
 	},
 	"shrub": {
-		"lit": true,
-		"x": 12.0,
-		"y": 23.0
+		"lit": false,
+		"x": 13.0,
+		"y": 26.0
 	},
 	"sign": {
 		"lit": false,
-		"x": 10.0,
-		"y": 26.0
+		"x": 9.0,
+		"y": 27.0
 	},
 	"site_1": {
 		"lit": true,
@@ -1639,6 +1679,11 @@
 		"x": 27.0,
 		"y": 49.0
 	},
+	"statue": {
+		"lit": false,
+		"x": 14.0,
+		"y": 40.0
+	},
 	"tavern_0": {
 		"lit": true,
 		"x": 42.0,
@@ -1671,23 +1716,28 @@
 	},
 	"tent": {
 		"lit": false,
-		"x": 38.0,
-		"y": 45.0
+		"x": 27.0,
+		"y": 42.0
+	},
+	"totem": {
+		"lit": false,
+		"x": 10.0,
+		"y": 37.0
 	},
 	"town_hall_0": {
-		"lit": true,
-		"x": 92.0,
-		"y": 162.0
+		"lit": false,
+		"x": 65.0,
+		"y": 98.0
 	},
 	"town_hall_1": {
-		"lit": true,
-		"x": 99.0,
-		"y": 130.0
+		"lit": false,
+		"x": 70.0,
+		"y": 105.0
 	},
 	"town_hall_2": {
-		"lit": true,
-		"x": 99.0,
-		"y": 181.0
+		"lit": false,
+		"x": 75.0,
+		"y": 112.0
 	},
 	"wall_0": {
 		"lit": true,

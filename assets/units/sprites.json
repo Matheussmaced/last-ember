@@ -1,28 +1,43 @@
 {
 	"arqueiro": {
+		"frames": 9.0,
+		"h": 48.0,
+		"w": 60.0
+	},
+	"arqueiro_civil": {
 		"frames": 9,
 		"h": 48,
 		"w": 60
 	},
 	"assassino": {
+		"frames": 9.0,
+		"h": 48.0,
+		"w": 60.0
+	},
+	"aventureiro": {
 		"frames": 9,
 		"h": 48,
 		"w": 60
 	},
 	"barbarian": {
-		"frames": 4,
-		"h": 52,
-		"w": 77
+		"frames": 4.0,
+		"h": 52.0,
+		"w": 77.0
 	},
 	"bat": {
-		"frames": 4,
-		"h": 33,
-		"w": 65
+		"frames": 4.0,
+		"h": 33.0,
+		"w": 65.0
 	},
 	"black_knight": {
-		"frames": 1,
-		"h": 105,
-		"w": 127
+		"frames": 1.0,
+		"h": 105.0,
+		"w": 127.0
+	},
+	"cacador": {
+		"frames": 9,
+		"h": 48,
+		"w": 60
 	},
 	"campones": {
 		"frames": 9,
@@ -35,49 +50,49 @@
 		"w": 60
 	},
 	"dark_archer": {
-		"frames": 5,
-		"h": 49,
-		"w": 58
+		"frames": 5.0,
+		"h": 49.0,
+		"w": 58.0
 	},
 	"dark_mage": {
-		"frames": 6,
-		"h": 46,
-		"w": 52
+		"frames": 6.0,
+		"h": 46.0,
+		"w": 52.0
 	},
 	"demon": {
-		"frames": 6,
-		"h": 49,
-		"w": 64
+		"frames": 6.0,
+		"h": 49.0,
+		"w": 64.0
 	},
 	"dragon": {
-		"frames": 1,
-		"h": 116,
-		"w": 229
+		"frames": 1.0,
+		"h": 116.0,
+		"w": 229.0
 	},
 	"elder_golem": {
-		"frames": 1,
-		"h": 114,
-		"w": 175
+		"frames": 1.0,
+		"h": 114.0,
+		"w": 175.0
 	},
 	"goblin": {
-		"frames": 6,
-		"h": 42,
-		"w": 51
+		"frames": 6.0,
+		"h": 42.0,
+		"w": 51.0
 	},
 	"golem": {
-		"frames": 4,
-		"h": 51,
-		"w": 72
+		"frames": 4.0,
+		"h": 51.0,
+		"w": 72.0
 	},
 	"guerreira": {
-		"frames": 9,
-		"h": 48,
-		"w": 60
+		"frames": 9.0,
+		"h": 48.0,
+		"w": 60.0
 	},
 	"guerreiro": {
-		"frames": 9,
-		"h": 48,
-		"w": 60
+		"frames": 9.0,
+		"h": 48.0,
+		"w": 60.0
 	},
 	"lenhador": {
 		"frames": 9,
@@ -85,14 +100,14 @@
 		"w": 60
 	},
 	"lich": {
-		"frames": 1,
-		"h": 114,
-		"w": 155
+		"frames": 1.0,
+		"h": 114.0,
+		"w": 155.0
 	},
 	"mago": {
-		"frames": 9,
-		"h": 48,
-		"w": 60
+		"frames": 9.0,
+		"h": 48.0,
+		"w": 60.0
 	},
 	"minerador": {
 		"frames": 9,
@@ -100,43 +115,48 @@
 		"w": 60
 	},
 	"orc": {
-		"frames": 4,
-		"h": 47,
-		"w": 69
+		"frames": 4.0,
+		"h": 47.0,
+		"w": 69.0
 	},
-	"sacerdote": {
+	"padrao": {
 		"frames": 9,
 		"h": 48,
 		"w": 60
 	},
+	"sacerdote": {
+		"frames": 9.0,
+		"h": 48.0,
+		"w": 60.0
+	},
 	"skeleton": {
-		"frames": 4,
-		"h": 43,
-		"w": 55
+		"frames": 4.0,
+		"h": 43.0,
+		"w": 55.0
 	},
 	"slime": {
-		"frames": 5,
-		"h": 37,
-		"w": 46
+		"frames": 5.0,
+		"h": 37.0,
+		"w": 46.0
 	},
 	"spectral": {
-		"frames": 6,
-		"h": 49,
-		"w": 51
+		"frames": 6.0,
+		"h": 49.0,
+		"w": 51.0
 	},
 	"spider": {
-		"frames": 4,
-		"h": 50,
-		"w": 77
+		"frames": 4.0,
+		"h": 50.0,
+		"w": 77.0
 	},
 	"wolf": {
-		"frames": 4,
-		"h": 44,
-		"w": 67
+		"frames": 4.0,
+		"h": 44.0,
+		"w": 67.0
 	},
 	"zombie": {
-		"frames": 6,
-		"h": 46,
-		"w": 43
+		"frames": 6.0,
+		"h": 46.0,
+		"w": 43.0
 	}
 }

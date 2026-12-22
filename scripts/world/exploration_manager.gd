@@ -107,7 +107,7 @@ func visit(u: Unit) -> void:
 		Game.regions_found.append(r)
 		Game.stats.gain_xp(50 + 30 * int(MapGenerator.REGIONS[r].level))
 		Sound.play("discover")
-		Events.message.emit("Região descoberta: %s" % MapGenerator.REGIONS[r].name)
+		Events.message.emit("Região descoberta: %s" % world.map.region_name(r))
 		Game.check_milestones()
 
 func nearby_poi(g: Vector2, dist := 2.6) -> int:

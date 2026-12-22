@@ -13,17 +13,21 @@ const FRAMES := {
 	"sacerdote": {"idle": [0], "back": 5, "attack": [8, 6], "robe": true},
 	"assassino": {"idle": [0], "back": 7, "weapon": "dagger"},
 	"campones": {"idle": [0], "back": 1},
-	"construtor": {"idle": [1], "back": 2},
-	"lenhador": {"idle": [0], "back": 6, "carry": 5},
+	"padrao": {"idle": [0], "back": 1},
+	"aventureiro": {"idle": [0], "back": 1},
+	"cacador": {"idle": [0], "back": 1},
+	"construtor": {"idle": [0], "back": 1},
+	"lenhador": {"idle": [0], "back": 1},
 	"minerador": {"idle": [0], "back": 1},
 }
 ## Quadro com o braço estendido: área do braço (x mínimo, y mínimo, y máximo), ombro e punho, em pixels do desenho.
 ## Sem "fist", a ferramenta já está desenhada na mão e gira junto com o braço.
 const ARMS := {
-	"explorer": {"frame": 2, "area": Vector3(36, 29, 33), "pivot": Vector2(35, 31), "fist": Vector2(40, 31)},
-	"construtor": {"frame": 5, "area": Vector3(38, 20, 34), "pivot": Vector2(37, 30)},
-	"lenhador": {"frame": 3, "area": Vector3(36, 24, 37), "pivot": Vector2(35, 32)},
-	"minerador": {"frame": 8, "area": Vector3(39, 22, 33), "pivot": Vector2(38, 30)},
+	# explorador: as capas cobrem o braço, então só a ferramenta gira (o desenho fica inteiro)
+	"explorer": {"frame": 2, "area": Vector3(999, 0, 0), "pivot": Vector2(37, 27), "fist": Vector2(39, 31)},
+	"construtor": {"frame": 2, "area": Vector3(36, 27, 37), "pivot": Vector2(38, 28), "fist": Vector2(39, 35)},
+	"lenhador": {"frame": 2, "area": Vector3(36, 27, 38), "pivot": Vector2(37, 28), "fist": Vector2(38, 36)},
+	"minerador": {"frame": 2, "area": Vector3(36, 27, 38), "pivot": Vector2(37, 28), "fist": Vector2(38, 36)},
 	"guerreiro": {"frame": 7, "area": Vector3(42, 24, 32), "pivot": Vector2(41, 28), "fist": Vector2(45, 28)},
 	"guerreira": {"frame": 6, "area": Vector3(40, 30, 38), "pivot": Vector2(39, 31), "fist": Vector2(43, 35)},
 	"arqueiro": {"frame": 4, "area": Vector3(40, 23, 31), "pivot": Vector2(38, 30), "fist": Vector2(42, 27)},
@@ -34,6 +38,9 @@ const ARMS := {
 const TOOLS := {"wood": "axe", "stone": "pick", "iron": "pick", "gold": "pick"}
 const STRIKE := 0.34
 const TOOL_SHEET := {"wood": "lenhador", "stone": "minerador", "iron": "minerador", "gold": "minerador", "food": "campones", "build": "construtor"}
+## Roupa de quem não está num ofício: cada morador fica com uma das quatro, sorteada ao nascer.
+const CIVIL := ["campones", "padrao", "aventureiro", "cacador"]
+var civil := CIVIL.pick_random() as String
 
 var data: UnitData
 var is_hero := false
@@ -134,14 +141,18 @@ func dress_hero() -> void:
 	set_sheet("explorer", true)
 
 func set_sheet(s: String, force := false) -> void:
+	if s == "campones" and not is_hero:
+		s = civil
 	if s == sheet and not force:
 		return
+	# troca de roupa (ofício): a anterior some aos poucos
+	if shown >= 0 and sprite.material and visible:
+		_leave_ghost()
 	sheet = s
 	sprite.texture = Db.tex("units/" + s)
 	sprite.hframes = 9
 	shown = -1
 	sprite.material = Db.body_material(s, FRAMES[s].has("robe"))
-	sprite.material.set_shader_parameter("legs_on", 0.0 if FRAMES[s].has("robe") else 1.0)
 	sprite.material.set_shader_parameter("cape", 1.0 if s == "guerreiro" else 0.0)
 	_show_frame(FRAMES[s].idle[0])
 	sprite.offset = Vector2(0, -int(Db.sprites[s].h) / 2.0 + 3)
@@ -305,9 +316,6 @@ func _show_frame(f: int) -> void:
 		sprite.frame = f
 		sprite.material.set_shader_parameter("column", float(f))
 		sprite.material.set_shader_parameter("rig", Db.rig(sheet, f))
-		var legs := Db.leg_colors(sheet, f)
-		sprite.material.set_shader_parameter("pants", legs[0])
-		sprite.material.set_shader_parameter("boots", legs[1])
 
 ## Ponto do desenho (em pixels do quadro) convertido para a posição na tela, já com o corpo inclinado.
 func _spot(p: Vector2) -> Vector2:
@@ -318,6 +326,7 @@ func _spot(p: Vector2) -> Vector2:
 
 ## Todo o movimento do corpo: passo, respiração, olhar, trabalho e golpe.
 func animate(delta: float) -> void:
+	_fade_ghost(delta)
 	if sprite.modulate != Color.WHITE:
 		sprite.modulate = sprite.modulate.lerp(Color.WHITE, minf(1.0, delta * 8.0))
 	var f: Dictionary = FRAMES[sheet]
@@ -329,10 +338,17 @@ func animate(delta: float) -> void:
 	var watch := facing if busy or aim == Vector2.ZERO else aim
 	var s := Iso.to_screen(watch).normalized()
 	# histerese: a direção só vira quando o alvo passa claramente para o outro lado
-	if absf(s.x) > 0.15:
+	# e não vira de novo logo em seguida (caminhos em zigue-zague faziam o desenho piscar)
+	turn_hold -= delta
+	var quick := strike > 0.0 or aim != Vector2.ZERO
+	if absf(s.x) > 0.15 and (s.x < 0.0) != look_left and (turn_hold <= 0.0 or quick):
 		look_left = s.x < 0.0
+		turn_hold = TURN_HOLD
 	var up := s.y < (-0.34 if not back_view else -0.08)
-	back_view = up
+	if up != back_view and (turn_hold <= 0.0 or quick):
+		back_view = up
+		turn_hold = TURN_HOLD
+	up = back_view
 	var side := -1.0 if look_left else 1.0
 
 	# passo ligado à distância percorrida, para o pé não patinar
@@ -370,9 +386,6 @@ func animate(delta: float) -> void:
 		pos = -s * push * 2.0
 		want_lean = -1.5 * push
 		lean = want_lean
-	elif pose == "sit":
-		want_crouch = 7.0
-		want_lean = sin(anim * 1.3) * 0.5
 	elif pose == "fish":
 		tool_id = "rod"
 		if not up:
@@ -399,7 +412,6 @@ func animate(delta: float) -> void:
 			swing = lerpf(swing, 0.1, back)
 			want_lean = lerpf(lerpf(0.5, -1.6, raise), 2.6, fall) * (1.0 - back * 0.8)
 			want_crouch = 1.6 * fall * (1.0 - back)
-		lean = want_lean
 	elif not moving:
 		# respiração e pequenos olhares em volta
 		bob = 0.5 + 0.5 * sin(anim * 2.1)
@@ -425,10 +437,14 @@ func animate(delta: float) -> void:
 	crouch = move_toward(crouch, want_crouch, delta * 26.0)
 	if not visible or (is_inside_tree() and not get_parent().get_parent().on_screen(position)):
 		return
-	_show_frame(frame)
 	# alguns desenhos de costas olham para o lado contrário do de frente
 	var mirror := -1.0 if up and arm.is_empty() and frame == f.back and f.has("mirror") else 1.0
-	sprite.flip_h = side * mirror < 0.0
+	var flip := side * mirror < 0.0
+	# troca de desenho ou de lado: o anterior fica atrás e some aos poucos
+	if shown >= 0 and (frame != shown or flip != sprite.flip_h):
+		_leave_ghost()
+	_show_frame(frame)
+	sprite.flip_h = flip
 	var m: ShaderMaterial = sprite.material
 	m.set_shader_parameter("travel", travel * mirror)
 	m.set_shader_parameter("arm", arm.get("area", Vector3(999, 0, 0)))
@@ -448,6 +464,36 @@ func animate(delta: float) -> void:
 		load_icon.texture = Db.tex("icon_" + carry_kind)
 		load_icon.position = _spot(Db.rig(sheet, frame).x * Vector2.RIGHT + Vector2(10.0, Db.rig(sheet, frame).z - 1.0)).round()
 		load_icon.show_behind_parent = up
+
+## Desenho anterior, atrás do atual, sumindo depois de uma troca de quadro ou de lado.
+const GHOST := 0.1
+const TURN_HOLD := 0.18
+var ghost: Sprite2D
+var ghost_t := 0.0
+var turn_hold := 0.0
+
+func _leave_ghost() -> void:
+	if ghost == null:
+		ghost = Sprite2D.new()
+		add_child(ghost)
+		move_child(ghost, sprite.get_index())
+	ghost.texture = sprite.texture
+	ghost.hframes = sprite.hframes
+	ghost.frame = sprite.frame
+	ghost.flip_h = sprite.flip_h
+	ghost.offset = sprite.offset
+	ghost.position = sprite.position
+	ghost.material = sprite.material.duplicate()
+	ghost.modulate = Color(1, 1, 1, 0.6)
+	ghost.visible = true
+	ghost_t = GHOST
+
+func _fade_ghost(delta: float) -> void:
+	if ghost == null or not ghost.visible:
+		return
+	ghost_t -= delta
+	ghost.visible = ghost_t > 0.0
+	ghost.modulate.a = 0.6 * maxf(0.0, ghost_t) / GHOST
 
 var back_view := false
 var look_left := false

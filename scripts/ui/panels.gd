@@ -97,32 +97,34 @@ func _confirm_new(ui: UIManager, box: VBoxContainer) -> void:
 func _create(ui: UIManager, box: VBoxContainer) -> void:
 	if draft.is_empty():
 		draft = HeroClass.defaults()
-	var set_key := func(key: String, v: String):
+	var set_key := func(key: String, v):
 		draft[key] = v
 		ui.open("create")
-	var preview := UI.card(UI.picture(ExplorerArt.full(HeroClass.clean(draft)), 112, 160))
+	var chosen := HeroClass.clean(draft)
+	var preview := UI.card(UI.column([UI.picture(ExplorerArt.full(chosen), 144, 176), UI.label(ExplorerArt.LOOKS[ExplorerArt.index(chosen)], UITheme.GOLD)], 4))
 	var name_edit := LineEdit.new()
 	name_edit.text = draft.name
 	name_edit.max_length = 14
 	name_edit.custom_minimum_size.x = 150
 	name_edit.text_changed.connect(func(t): draft.name = t)
 	var right := UI.column([UI.row([UI.label("Nome"), name_edit], 6)], 4)
-	for part in [["style", "Cabelo", ExplorerArt.STYLES], ["hat", "Chapéu", ExplorerArt.HATS]]:
-		var line := UI.row([], 2)
-		for id in part[2]:
-			var pick: String = id
-			var key: String = part[0]
-			var choice := UI.button(part[2][id], func(): set_key.call(key, pick))
-			choice.modulate = Color.WHITE if draft[key] == id else Color(0.62, 0.6, 0.66)
-			line.add_child(choice)
-		right.add_child(UI.column([UI.label(part[1], UITheme.DIM), line], 1))
-	for part in [["hair", "Cor do cabelo", HeroClass.HAIR], ["skin", "Pele", HeroClass.SKIN], ["cloth", "Roupa", HeroClass.CLOTH], ["pants", "Calça", HeroClass.CLOTH]]:
-		var line := UI.row([], 2)
-		for c in part[2]:
-			line.add_child(_swatch(c, draft[part[0]] == c, func(): set_key.call(part[0], c)))
-		var title := UI.label(part[1], UITheme.DIM)
-		title.custom_minimum_size.x = 66
-		right.add_child(UI.row([title, line], 4))
+	# aparências: miniaturas clicáveis, a escolhida acesa
+	var grid := GridContainer.new()
+	grid.columns = 9
+	grid.add_theme_constant_override("h_separation", 2)
+	grid.add_theme_constant_override("v_separation", 2)
+	for i in ExplorerArt.LOOKS.size():
+		var pick := i
+		var b := Button.new()
+		b.icon = ExplorerArt.full({"visual": i}, 1)
+		b.tooltip_text = ExplorerArt.LOOKS[i]
+		b.custom_minimum_size = Vector2(40, 48)
+		b.expand_icon = true
+		b.focus_mode = Control.FOCUS_NONE
+		b.add_theme_stylebox_override("normal", UITheme.box("btn_hover" if ExplorerArt.index(chosen) == i else "slot", 4, Vector2(2, 2)))
+		b.pressed.connect(func(): set_key.call("visual", pick))
+		grid.add_child(b)
+	right.add_child(UI.column([UI.label("Aparência", UITheme.DIM), grid], 2))
 	var seed_edit := LineEdit.new()
 	seed_edit.placeholder_text = "vazio = aleatória"
 	seed_edit.text = ui.main.seed_text
@@ -220,7 +222,21 @@ func _settings(ui: UIManager, box: VBoxContainer) -> void:
 		var title := UI.label(s[1])
 		title.custom_minimum_size.x = 130
 		box.add_child(UI.row([title, slider, value], 8))
-	for key in [["fullscreen", "Tela cheia (F11)"], ["mute", "Silenciar tudo"], ["edge_pan", "Mover a câmera nas bordas da tela"], ["show_hints", "Mostrar ajuda em jogo novo"]]:
+	var sizes := UI.row([], 3)
+	for i in Game.HUD_SIZES.size():
+		var idx: int = i
+		var sb := UI.button(Game.HUD_SIZES[i][0], func():
+			Game.settings.hud_size = idx
+			Game.save_settings()
+			ui.main.apply_scale()
+			ui.open("settings"), true, "Tamanho dos botões e painéis")
+		if int(Game.settings.get("hud_size", 2)) == idx:
+			sb.add_theme_stylebox_override("normal", UITheme.box("btn_hover", 6, Vector2(8, 2)))
+		sizes.add_child(sb)
+	var size_title := UI.label("Tamanho do HUD")
+	size_title.custom_minimum_size.x = 130
+	box.add_child(UI.row([size_title, sizes], 8))
+	for key in [["fullscreen", "Tela cheia (F11)"], ["mute", "Silenciar tudo"], ["edge_pan", "Mover a câmera nas bordas da tela"], ["show_hints", "Mostrar dicas e ajuda"]]:
 		var k: String = key[0]
 		var b := UI.button("Sim" if Game.settings[k] else "Não", func():
 			Game.settings[k] = not Game.settings[k]
@@ -355,7 +371,7 @@ func _map(ui: UIManager, box: VBoxContainer) -> void:
 			if w.map.pois[k].region == i:
 				total += 1
 				done += 1 if w.exploration.claimed.has(k) else 0
-		found.add_child(UI.label("%s  %d/%d" % [MapGenerator.REGIONS[i].name, done, total] if known else "???", UITheme.PARCH if known else Color("7a7482")))
+		found.add_child(UI.label("%s  %d/%d" % [ui.world.map.region_name(i), done, total] if known else "???", UITheme.PARCH if known else Color("7a7482")))
 	var map := Minimap.new(w, Vector2(400, 200), true)
 	map.process_mode = Node.PROCESS_MODE_ALWAYS
 	box.add_child(UI.row([map, found], 8))
@@ -368,7 +384,7 @@ func _village(ui: UIManager, box: VBoxContainer) -> void:
 	var w := ui.world
 	var tabs := UI.row([], 3)
 	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
-	for t in ["Progresso", "Pedidos", "Marcos"]:
+	for t in ["Progresso", "Prefeitura", "Pedidos", "Marcos"]:
 		var name: String = t
 		var b := UI.button(t + (" (%d)" % w.life.requests.size() if t == "Pedidos" else ""), func():
 			tab = name
@@ -379,6 +395,7 @@ func _village(ui: UIManager, box: VBoxContainer) -> void:
 	box.add_child(tabs)
 	match tab:
 		"Pedidos": _requests(ui, box)
+		"Prefeitura": _mayor(ui, box)
 		"Marcos": _milestones(box)
 		_: _progress(ui, box)
 
@@ -428,6 +445,43 @@ func _progress(ui: UIManager, box: VBoxContainer) -> void:
 	for k in ResourceStock.KINDS:
 		works.add_child(UI.row([UI.icon("icon_" + k, 12), UI.label(str(w.units.workers_on(k)))], 2))
 	box.add_child(works)
+
+## O explorador como prefeito: título, discurso e decretos da vila.
+func _mayor(ui: UIManager, box: VBoxContainer) -> void:
+	var w := ui.world
+	var v: Village = w.villages.list[clampi(shown, 0, w.villages.list.size() - 1)]
+	var life := w.life
+	var head := UI.column([UI.label("%s, %s de %s" % [Game.look.name, VillageLife.title(v), v.name], UITheme.GOLD),
+		UI.label("Decretos em vigor: %d de %d (mais vagas quando a vila vira Vila e Cidade)" % [v.decrees.size(), VillageLife.decree_slots(v)], UITheme.DIM)], 2)
+	var err := life.speech_error(v)
+	head.add_child(UI.row([UI.button("Discursar na praça", func():
+		var fail := life.speech(v)
+		if fail != "": ui.toast(fail)
+		ui.open("village"), err == "", err if err != "" else "Uma vez por dia: +felicidade e moradores trabalham mais por um tempo."),
+		UI.label(err if err != "" else "Os moradores esperam ouvir o prefeito.", UITheme.DIM)], 6))
+	box.add_child(UI.card(head))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 5)
+	grid.add_theme_constant_override("v_separation", 5)
+	for key in VillageLife.DECREES:
+		var id: String = key
+		var dec: Dictionary = VillageLife.DECREES[id]
+		var on := v.decrees.has(id)
+		var why := life.decree_error(v, id)
+		var desc := UI.para(dec.text, 200)
+		desc.size_flags_vertical = Control.SIZE_EXPAND_FILL # empurra o botão para o pé do cartão
+		var col := UI.column([UI.label(dec.name + ("  (em vigor)" if on else ""), UITheme.GOOD if on else UITheme.GOLD), desc], 2)
+		if v.stage < dec.stage:
+			col.get_child(0).text += "  (requer %s)" % VillageLife.STAGES[dec.stage].name
+			col.get_child(0).add_theme_color_override("font_color", UITheme.DIM)
+		col.add_child(UI.button("Revogar" if on else "Decretar", func():
+			var fail := life.toggle_decree(v, id)
+			if fail != "": ui.toast(fail)
+			ui.open("village"), on or why == "", why))
+		col.custom_minimum_size.x = 215
+		grid.add_child(UI.card(col, on))
+	box.add_child(grid)
 
 func _requests(ui: UIManager, box: VBoxContainer) -> void:
 	var life := ui.world.life
@@ -525,6 +579,52 @@ func _results(ui: UIManager, box: VBoxContainer) -> void:
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	box.add_child(b)
 
+static var gear_pick := -1
+
+## Quadrado com o sprite da peça e a borda na cor da raridade.
+func _gear_cell(g: Dictionary, on: bool, tip: String) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(36, 36)
+	b.focus_mode = Control.FOCUS_NONE
+	b.tooltip_text = tip
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("2a2730") if not on else Color("4a4252")
+	sb.border_color = Color("5a5260") if g.is_empty() else Gear.color(g)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(2)
+	for st in ["normal", "hover", "pressed"]:
+		var s: StyleBoxFlat = sb.duplicate()
+		if st == "hover":
+			s.bg_color = s.bg_color.lightened(0.12)
+		b.add_theme_stylebox_override(st, s)
+	if not g.is_empty():
+		var pic := UI.picture(Gear.icon(g), 32)
+		pic.position = Vector2(2, 2)
+		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(pic)
+	return b
+
+## Encaixe do herói: mostra a peça usada (clique para tirar) ou o desenho apagado do encaixe.
+func _gear_slot(ui: UIManager, u: Unit, slot: String) -> Button:
+	var g: Dictionary = u.champ.gear.get(slot, {})
+	var tip := "%s: vazio" % Gear.SLOT_NAMES[slot] if g.is_empty() else "%s\n%s %s\nClique para guardar no baú" % [g.name, Gear.SLOT_NAMES[slot], Gear.text(g)]
+	var b := _gear_cell(g, false, tip)
+	b.custom_minimum_size = Vector2(44, 44)
+	if g.is_empty():
+		var ghost := UI.picture(Gear.empty_icon(slot), 32)
+		ghost.position = Vector2(6, 6)
+		ghost.modulate = Color(0.3, 0.3, 0.35, 0.8)
+		ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(ghost)
+	else:
+		b.get_child(0).custom_minimum_size = Vector2(36, 36)
+		b.get_child(0).size = Vector2(36, 36)
+		b.get_child(0).position = Vector2(4, 4)
+		b.pressed.connect(func():
+			ui.world.champions.unequip(u, slot)
+			ui.open("heroes"))
+	return b
+
 static var hero_pick: Unit
 
 func _heroes(ui: UIManager, box: VBoxContainer) -> void:
@@ -547,39 +647,75 @@ func _heroes(ui: UIManager, box: VBoxContainer) -> void:
 	if hero_pick:
 		var u := hero_pick
 		var c: Dictionary = u.champ
-		var info := UI.column([UI.label("%s, %s" % [c.name, u.data.display_name], UITheme.GOLD),
+		# Tela de equipamentos: o herói no meio, os encaixes em volta.
+		var doll := GridContainer.new()
+		doll.columns = 3
+		doll.add_theme_constant_override("h_separation", 4)
+		doll.add_theme_constant_override("v_separation", 4)
+		for slot in ["shoulders", "helmet", "amulet", "weapon", "", "chest", "gloves", "boots", "ring"]:
+			if slot == "":
+				var body := UI.picture(UI.sprite(u.sprite.texture, u.sprite.hframes, Unit.FRAMES.get(u.sheet, {"idle": [0]}).idle[0]), 44, 44)
+				doll.add_child(body)
+				continue
+			doll.add_child(_gear_slot(ui, u, slot))
+		var stats := UI.column([UI.label("%s, %s  Nv %d" % [c.name, u.data.display_name, c.level], UITheme.GOLD),
 			UI.label("XP %d/%d" % [c.xp, Champions.xp_needed(c.level)] if c.level < Champions.MAX_LEVEL else "Nível máximo", UITheme.DIM),
-			UI.label("Vida %d  Dano %d  Crít. %d%%" % [int(champions.max_hp(u)), int(champions.damage(u)), int(champions.crit(u) * 100)])], 2)
+			UI.label("Vida %d  Dano %d" % [int(champions.max_hp(u)), int(champions.damage(u))]),
+			UI.label("Crítico %d%%  Ataque x%.2f" % [int(champions.crit(u) * 100), champions.haste(u)])], 1)
 		var skill: Dictionary = HeroClass.CLASSES[c["class"]]
-		info.add_child(UI.para("%s%s" % [skill.skill, "" if c.level >= Champions.SKILL_LEVEL else " (nível %d)" % Champions.SKILL_LEVEL], 176, UITheme.GOOD if c.level >= Champions.SKILL_LEVEL else UITheme.DIM))
-		info.add_child(UI.label("Pontos: %d" % c.points, UITheme.GOLD if c.points > 0 else UITheme.DIM))
+		stats.add_child(UI.para("%s%s" % [skill.skill, "" if c.level >= Champions.SKILL_LEVEL else " (nível %d)" % Champions.SKILL_LEVEL], 150, UITheme.GOOD if c.level >= Champions.SKILL_LEVEL else UITheme.DIM))
+		stats.add_child(UI.label("Pontos: %d" % c.points, UITheme.GOLD if c.points > 0 else UITheme.DIM))
 		for key in Champions.UPS:
 			var up: String = key
-			var line := UI.row([UI.button("+", func():
-				champions.spend(u, up), c.points > 0, Champions.UPS[up][2]), UI.label("%s %d  (%s)" % [Champions.UPS[up][0], c.ups[up], Champions.UPS[up][2]])], 4)
-			info.add_child(line)
-		for slot in Gear.SLOTS:
-			var g: Dictionary = c.gear[slot]
-			info.add_child(UI.label("%s: %s" % [Gear.SLOT_NAMES[slot], "vazio" if g.is_empty() else "%s %s" % [g.name, Gear.text(g)]], UITheme.DIM if g.is_empty() else Gear.color(g)))
-		info.custom_minimum_size.x = 182
-		row.add_child(UI.card(info))
-		var chest := UI.column([], 2)
+			stats.add_child(UI.row([UI.button("+", func():
+				champions.spend(u, up), c.points > 0, Champions.UPS[up][2]), UI.label("%s %d" % [Champions.UPS[up][0], c.ups[up]])], 4))
+		stats.custom_minimum_size.x = 150
+		row.add_child(UI.card(UI.row([UI.column([UI.label("Equipamento", UITheme.GOLD), doll], 3), stats], 8)))
+		# Baú: grade de sprites; clicar mostra a peça e compara com a do herói.
+		var grid := GridContainer.new()
+		grid.columns = 4
+		grid.add_theme_constant_override("h_separation", 3)
+		grid.add_theme_constant_override("v_separation", 3)
+		if gear_pick >= Game.gear.size():
+			gear_pick = -1
 		for i in Game.gear.size():
 			var index: int = i
 			var g: Dictionary = Game.gear[i]
-			var text := UI.column([UI.label(g.name, Gear.color(g)), UI.label("%s %s" % [Gear.SLOT_NAMES[g.slot], Gear.text(g)], UITheme.DIM)], 0)
-			text.custom_minimum_size.x = 112
-			chest.add_child(UI.row([text, UI.button("Usar", func(): champions.equip(u, index)), UI.button("%d" % Gear.price(g), func(): champions.sell(index), true, "Vender por ouro", "icon_gold")], 3))
+			var cell := _gear_cell(g, index == gear_pick, "%s\n%s %s" % [g.name, Gear.SLOT_NAMES[g.slot], Gear.text(g)])
+			cell.pressed.connect(func():
+				gear_pick = -1 if gear_pick == index else index
+				ui.open("heroes"))
+			grid.add_child(cell)
+		var scroll := ScrollContainer.new()
+		scroll.custom_minimum_size = Vector2(164, 118)
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.add_child(grid)
+		var chest := UI.column([UI.label("Baú (%d/%d)" % [Game.gear.size(), Gear.MAX_STORED], UITheme.GOLD), scroll], 3)
 		if Game.gear.is_empty():
 			chest.add_child(UI.para("Vazio. Recolha o que os monstros largam ou sobreviva à noite.", 160))
-		var scroll := ScrollContainer.new()
-		scroll.custom_minimum_size = Vector2(196, 176)
-		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-		scroll.add_child(chest)
-		row.add_child(UI.card(UI.column([UI.label("Baú de equipamentos", UITheme.GOLD), scroll], 3)))
+		elif gear_pick < 0:
+			chest.add_child(UI.para("Clique numa peça para ver e equipar.", 160))
+		else:
+			var g: Dictionary = Game.gear[gear_pick]
+			var now: Dictionary = c.gear.get(g.slot, {})
+			var detail := UI.column([UI.para(g.name, 120, Gear.color(g)), UI.para("%s, %s" % [Gear.RARITY[int(g.rarity)][0], Gear.text(g)], 120, UITheme.PARCH),
+				UI.para("Usando: " + ("nada" if now.is_empty() else Gear.text(now)), 120, UITheme.DIM)], 1)
+			var pick := gear_pick
+			detail.add_child(UI.row([UI.button("Equipar", func():
+				champions.equip(u, pick)
+				gear_pick = -1
+				ui.open("heroes")), UI.button("%d" % Gear.price(g), func():
+				champions.sell(pick)
+				gear_pick = -1
+				ui.open("heroes"), true, "Vender por ouro", "icon_gold")], 4))
+			var big := _gear_cell(g, true, "")
+			big.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+			chest.add_child(UI.row([big, detail], 4))
+		chest.custom_minimum_size.x = 164
+		row.add_child(UI.card(chest))
 	box.add_child(row)
 	var cost := champions.cost()
-	var promote := UI.row([UI.label("Promover aldeão:", UITheme.GOLD)], 3)
+	var promote := UI.row([UI.label("Chamar herói ao Quartel:", UITheme.GOLD)], 3)
 	for id in Champions.CLASSES:
 		var cls: String = id
 		var err := champions.promote_error(cls)
@@ -624,4 +760,4 @@ func _stable(ui: UIManager, box: VBoxContainer) -> void:
 			col.add_child(UI.para("Compre a anterior primeiro.", 116))
 		row.add_child(UI.card(col, Game.mount == i + 1))
 	box.add_child(row)
-	box.add_child(UI.label("Y monta e desmonta. O explorador desce sozinho para pescar, sentar e coletar.", UITheme.DIM))
+	box.add_child(UI.label("Y monta e desmonta. O explorador desce sozinho para pescar, descansar e coletar.", UITheme.DIM))

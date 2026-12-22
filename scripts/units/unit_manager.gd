@@ -547,6 +547,7 @@ func _gather(u: Unit, delta: float) -> void:
 				_next_node(u)
 		return
 	var rate := GATHER_RATE * (1.0 + Game.stats.talents.total("gather") + _post_bonus(u)) * (1.6 if u.is_hero else world.life.work_bonus(u.village) * (1.25 if u.cheer > 0.0 else 1.0))
+	rate *= world.map.biome_rate(u.res_kind)
 	var got := world.harvest(u.res_cell, minf(rate * delta, u.capacity() - u.carry))
 	u.carry += got
 	if u.hit_now:
@@ -632,7 +633,7 @@ func _farm(u: Unit, delta: float) -> void:
 		return
 	if u.hit_now:
 		Sound.at("leaves", u.position)
-	u.carry += delta * 0.75 * world.life.work_bonus(u.village) * (1.25 if u.cheer > 0.0 else 1.0) * (1.0 + Game.stats.talents.total("gather") + u.target.data.gather_bonus * (u.target.level - 1))
+	u.carry += delta * 0.75 * world.life.work_bonus(u.village) * world.map.biome_rate("food") * (1.25 if u.cheer > 0.0 else 1.0) * (1.0 + Game.stats.talents.total("gather") + u.target.data.gather_bonus * (u.target.level - 1))
 	if u.carry >= u.capacity():
 		u.carry = 0.0
 		var fit := Game.stock.add("food", int(u.capacity()))

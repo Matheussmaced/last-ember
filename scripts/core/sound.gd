@@ -135,7 +135,7 @@ func _direct() -> void:
 			want = "boss" if world.enemies.active.any(func(e): return e.data.boss and e.camp < 0) else "night"
 			# depois que o chefe cai, o tema dele continua até o amanhecer só se restar outro
 		var c := Vector2i(Iso.to_grid(world.cam_pos))
-		var tile: int = MapGenerator.REGIONS[world.map.region_map[c.y * MapGenerator.SIZE + c.x]].tile if MapGenerator.inside(c) else MapGenerator.T.GRASS
+		var tile: int = world.map.region_tile(world.map.region_map[c.y * MapGenerator.SIZE + c.x]) if MapGenerator.inside(c) else MapGenerator.T.GRASS
 		air = AMBIENT.get(tile, "amb_field")
 		if world.darkness() > 0.6 and air in ["amb_field", "amb_forest"]:
 			air = "amb_night"

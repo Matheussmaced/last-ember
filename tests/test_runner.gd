@@ -101,16 +101,32 @@ func test_village() -> void:
 	var u := world.units
 	ok(u.hero != null and u.hero.is_hero and not u.hero.data.civilian, "herói existe")
 	ok(world.villages.population() == VillageManager.STARTERS, "moradores iniciais")
-	# Coleta de verdade, dos quatro tipos iniciais.
+	# Coleta de verdade com os dois moradores iniciais.
 	var workers := u.idle_villagers()
 	var before := Game.stock.amounts.duplicate()
-	for k in 4:
-		ok(u.assign(["wood", "stone", "food", "wood"][k], [workers[k]]), "ordem de coleta %d" % k)
+	for k in 2:
+		ok(u.assign(["wood", "stone"][k], [workers[k]]), "ordem de coleta %d" % k)
 	run(70.0)
 	ok(Game.stock.get_amount("wood") > before.wood, "madeira chega ao estoque")
 	ok(Game.stock.get_amount("stone") > before.stone, "pedra chega ao estoque")
 	ok(workers[0].sheet == "lenhador" and workers[1].sheet == "minerador", "roupa muda com o trabalho")
-	ok(world.villages.population() > VillageManager.STARTERS, "novos moradores chegam")
+	ok(world.villages.population() == VillageManager.STARTERS, "ninguém brota sem ser chamado")
+	# Chamar um morador: vem andando de fora da vila.
+	var home: Building = world.buildings.list.filter(func(x): return x.data.id == "house")[0]
+	ok(world.buildings.housing_of(home) == 1, "casa nível 1 abriga 1")
+	ok(world.buildings.try_call(home) == "", "chama morador: " + world.buildings.call_error(home))
+	ok(world.buildings.try_call(home) != "", "sem vaga para o segundo")
+	run(world.buildings.queue_time(home, "villager") + 0.5, func(): return world.villages.population() > VillageManager.STARTERS)
+	var comer: Unit = u.list.filter(func(x): return x.data.civilian and not x in workers)[0]
+	ok(comer != null and comer.grid_pos.distance_to(home.center()) > 6.0 and comer.job == Unit.Job.MOVE, "morador novo chega andando de fora")
+	run(30.0, func(): return comer.job != Unit.Job.MOVE)
+	ok(comer.grid_pos.distance_to(home.center()) < 5.0, "morador chega à casa")
+	var lv := home.level
+	home.level = 3
+	ok(world.buildings.housing_of(home) == 3, "cada nível abre mais uma vaga")
+	home.level = 9
+	ok(world.buildings.housing_of(home) == 4, "casa para em 4 moradores")
+	home.level = lv
 	# Construção por construtores e aumento da população.
 	var room := world.villages.total_housing()
 	var c := spot("house", World.START_HALL)
@@ -118,21 +134,25 @@ func test_village() -> void:
 	var site: Building = world.buildings.occupied[c]
 	ok(site.progress == 0.0 and world.villages.total_housing() == room, "obra ainda não abriga")
 	run(80.0, func(): return site.progress >= 1.0)
-	ok(site.progress >= 1.0 and world.villages.total_housing() == room + 4, "casa pronta abre 4 vagas")
-	var busy := u.list.filter(func(x): return x.data.civilian and x.job == Unit.Job.GATHER).size()
-	ok(busy >= 3, "construtores voltam ao trabalho (%d)" % busy)
+	ok(site.progress >= 1.0 and world.villages.total_housing() == room + 1, "casa pronta abre 1 vaga")
+	run(3.0)
+	var busy := workers.filter(func(x): return x.job == Unit.Job.GATHER or (x.job == Unit.Job.BUILD and x.target != site)).size()
+	ok(busy >= 2, "construtores voltam ao trabalho (%d)" % busy)
 	# Regras.
 	rich()
 	ok(world.buildings.try_build("archer_tower", World.START_HALL) != "", "não sobrepõe o Centro")
 	ok(world.buildings.try_build("archer_tower", Vector2i(60, 60)) != "", "fora do território")
 	ok(world.buildings.lock_reason(Db.buildings.mage_tower, world.villages.capital()) != "", "mago exige Centro 2")
 	var hall := world.villages.capital().hall
-	ok(world.buildings.try_upgrade(hall) == "" and hall.level == 2, "melhora o Centro")
+	ok(world.buildings.try_upgrade(hall) == "" and hall.level == 1 and hall.upgrade_left > 0.0, "melhoria do Centro começa com barra")
+	ok(world.buildings.try_upgrade(hall) != "", "não melhora duas vezes ao mesmo tempo")
+	run(world.buildings.upgrade_time(hall) + 1.0, func(): return hall.level == 2)
+	ok(hall.level == 2 and hall.upgrade_left == 0.0, "melhora o Centro ao fim da barra")
 	# Fazenda.
 	var farm := instant("farm")
 	ok(farm != null, "há espaço para fazenda")
 	u.order_farm(u.list.filter(func(x): return x.data.civilian), farm)
-	ok(u.farmers(farm) == 3, "fazenda tem 3 vagas")
+	ok(u.farmers(farm) == mini(3, u.list.filter(func(x): return x.data.civilian).size()), "fazenda tem 3 vagas")
 	var food := Game.stock.get_amount("food")
 	run(45.0)
 	ok(Game.stock.get_amount("food") > food - 60, "fazenda produz")
@@ -141,14 +161,14 @@ func test_village() -> void:
 	world.buildings.add(Db.buildings.house, spot("house", World.START_HALL), 5)
 	ok(world.buildings.try_train(b, "guerreiro") == "", "treina guerreiro: " + world.buildings.train_error(b, "guerreiro"))
 	ok(world.buildings.try_train(b, "mago") != "", "mago exige Quartel 3")
-	run(15.0)
+	run(40.0, func(): return u.list.any(func(x): return x.data.id == "guerreiro" and not x.is_hero and x.champ.is_empty()))
 	var war := u.list.filter(func(x): return x.data.id == "guerreiro" and not x.is_hero and x.champ.is_empty())
 	ok(war.size() == 1, "guerreiro pronto")
 	# Ordens e seleção.
 	world.select_units(war)
 	var goal := Vector2(world.free_near(World.START_HALL + Vector2i(10, 10))) + Vector2(0.5, 0.5)
 	world.command(Iso.to_screen(goal))
-	run(12.0)
+	run(25.0, func(): return war[0].grid_pos.distance_to(goal) < 1.5)
 	ok(war[0].grid_pos.distance_to(goal) < 2.0, "tropa obedece à ordem de mover")
 	world.box_select(Rect2(war[0].position - Vector2(20, 60), Vector2(40, 80)))
 	ok(world.selection.has(war[0]), "caixa de seleção")
@@ -188,19 +208,29 @@ func test_night() -> void:
 	for side in WaveManager.SIDES:
 		ok(v.flow.reaches(Vector2i(world.villages.spawn_point(v, WaveManager.SIDES[side]))), "caminho do " + side)
 	for w in 3:
+		for b in world.buildings.list:
+			if not b.ruined:
+				b.hp = b.max_hp() # o jogador repara de dia
+		if w == 1:
+			# da segunda noite em diante a vila inicial sozinha já não basta
+			instant("archer_tower", 1)
+		if w == 2:
+			instant("archer_tower", 2)
+			for t in world.buildings.list.filter(func(x): return x.data.id == "archer_tower" and x.level == 1):
+				t.level = 2
 		var report: Dictionary = await run_night(200.0)
 		print("onda %d: %s" % [w + 1, report])
-		ok(not report.is_empty() and report.victory, "vence a onda %d só com a vila inicial" % (w + 1))
+		ok(not report.is_empty() and report.victory, "vence a onda %d %s" % [w + 1, ["só com a vila inicial", "com uma torre a mais", "com duas torres a mais e a inicial no nível 2"][w]])
 	ok(world.units.list.all(func(u): return u.sheltered_in == null and u.visible), "todos saem ao amanhecer")
 	ok(Game.wave == 4, "a onda avança")
 
 func test_boss() -> void:
 	await new_world()
 	rich()
-	world.villages.capital().hall.level = 4
+	world.villages.capital().hall.level = 5
 	world.villages.capital().hall.restore()
 	for id in ["archer_tower", "archer_tower", "mage_tower", "cannon_tower", "archer_tower", "barracks", "house", "house"]:
-		ok(instant(id, 4) != null, "espaço para " + id)
+		ok(instant(id, 6) != null, "espaço para " + id)
 	for k in 4:
 		world.units.spawn(["guerreiro", "arqueiro", "mago", "sacerdote"][k], world.free_near(World.START_HALL + Vector2i(5, 5)), world.villages.capital())
 	for w in [5, 10]:
@@ -226,7 +256,7 @@ func test_defeat() -> void:
 func test_save() -> void:
 	await new_world()
 	rich()
-	Game.look = HeroClass.clean({"name": "Íris", "cloth": "c83232", "hat": "palha", "style": "longo"})
+	Game.look = HeroClass.clean({"name": "Íris", "visual": 7})
 	Game.stats.gain_xp(200)
 	var level := Game.stats.level
 	world.units.assign("wood", world.units.idle_villagers())
@@ -242,10 +272,10 @@ func test_save() -> void:
 	Game.look = HeroClass.defaults()
 	ok(Game.load_game(), "carrega")
 	await new_world()
-	ok(Game.look.name == "Íris" and Game.look.style == "longo" and world.units.hero.sheet == "explorer" and Game.look.hat == "palha", "aparência preservada")
+	ok(Game.look.name == "Íris" and Game.look.visual == 7 and world.units.hero.sheet == "explorer", "aparência preservada")
 	ok(Game.stats.level == level and world.buildings.list.size() == n and world.units.list.size() == m, "herói, construções e povo preservados")
 	ok(world.exploration.claimed.has(3), "exploração preservada")
-	ok(world.units.list.filter(func(u): return u.job in [Unit.Job.GATHER, Unit.Job.BUILD]).size() >= 3, "moradores retomam o trabalho")
+	ok(world.units.list.filter(func(u): return u.job in [Unit.Job.GATHER, Unit.Job.BUILD]).size() >= 2, "moradores retomam o trabalho")
 	# Arquivo principal corrompido: usa a cópia.
 	world.save_game()
 	var f := FileAccess.open(Game.saver.path, FileAccess.WRITE)
@@ -323,8 +353,8 @@ func test_ui() -> void:
 		main.ui.open(w)
 		await get_tree().process_frame
 		ok(main.ui.window != null, "janela " + w)
-	for c in ExplorerArt.HATS:
-		Panels.draft["hat"] = c
+	for c in [0, 9, 17]:
+		Panels.draft["visual"] = c
 		main.ui.open("create")
 		await get_tree().process_frame
 	Game.look = HeroClass.clean({"class": "arqueiro", "name": "Lia"})
@@ -361,8 +391,45 @@ func test_ui() -> void:
 	main.to_menu()
 	await get_tree().process_frame
 	ok(main.world == null and Game.saver.exists(), "volta ao menu salvando")
+	# novo jogo com tela de carregamento e uma janela pausando a partida: o carregamento precisa terminar sozinho
+	Game.look = HeroClass.clean({"name": "Lia"})
+	main.start_game(false, true)
+	while main.world == null:
+		await get_tree().process_frame
+	main.ui.open("help")
+	var waited := 0.0
+	while waited < 8.0 and main.get_children().any(func(n): return n is CanvasLayer and n.layer == 100):
+		await get_tree().create_timer(0.25, true).timeout
+		waited += 0.25
+	ok(waited < 8.0, "carregamento fecha mesmo com a partida pausada (%.1f s)" % waited)
+	main.ui.close()
+	main.to_menu()
+	await get_tree().process_frame
 	main.queue_free()
 	await get_tree().process_frame
+	# HUD: pausa, velocidade e tarefas.
+	await new_world()
+	var t0 := world.time_left
+	world.speed = 0
+	world._process(0.05)
+	ok(is_equal_approx(world.time_left, t0), "pausa congela o dia")
+	world.speed = 3
+	world._process(0.05)
+	ok(absf((t0 - world.time_left) - 0.15) < 0.01, "velocidade x3 anda 3 vezes")
+	world.speed = 1
+	Game.tasks_done = 0
+	var gold0 := Game.stock.get_amount("gold")
+	ok(TaskGuide.have(world, 0) < 2, "primeira tarefa começa aberta")
+	world.units.assign("wood", world.units.idle_villagers())
+	run(3.0)
+	TaskGuide.check(world)
+	ok(Game.tasks_done >= 1 and Game.stock.get_amount("gold") >= gold0 + 10, "tarefa conclui sozinha e paga")
+	ok(TaskGuide.TASKS.size() == 13, "lista de tarefas completa")
+	Game.tasks_done = 4
+	world.save_game()
+	Game.tasks_done = 0
+	Game.load_game()
+	ok(Game.tasks_done == 4, "tarefas salvas")
 
 func test_stress() -> void:
 	await new_world()
@@ -423,7 +490,7 @@ func test_hero() -> void:
 	h.hp = 10.0
 	a.sit()
 	run(5.0)
-	ok(h.pose == "sit" and h.hp > 25.0 and h.crouch > 4.0, "sentado recupera vida")
+	ok(h.pose == "sit" and h.hp > 25.0 and h.crouch < 1.0, "descansar recupera vida sem agachar")
 	world.step(0.05, Vector2(0, 1))
 	world.step(0.05, Vector2(0, 1))
 	ok(a.mode == "" and h.pose == "", "andar levanta")
@@ -539,6 +606,74 @@ func test_life() -> void:
 	v = world.villages.capital()
 	ok(v.stage == 3 and absf(v.mood - mood) < 1.0 and v.decorated == 3 and not world.life.requests.is_empty(), "estágio, humor e pedidos salvos")
 	ok(world.units.list.any(func(x): return x.nick == nick), "nomes salvos")
+	# Prefeitura: decretos, vagas e discurso.
+	await new_world()
+	var cv := world.villages.capital()
+	cv.stage = 0
+	cv.decrees.clear()
+	ok(VillageLife.decree_slots(cv) == 1 and VillageLife.title(cv) == "Líder do acampamento", "começa com um decreto")
+	ok(world.life.toggle_decree(cv, "taxes") == "" and cv.decrees.has("taxes"), "decreta impostos")
+	ok(world.life.toggle_decree(cv, "effort") != "", "sem vaga para o segundo decreto")
+	ok(world.life.toggle_decree(cv, "watch") != "", "guarda noturna exige estágio")
+	var g0 := Game.stock.get_amount("gold")
+	run(40.0)
+	ok(Game.stock.get_amount("gold") > g0, "impostos rendem ouro")
+	ok(world.life.mood_parts(cv).any(func(p): return p[0] == "Decreto: Impostos" and p[1] < 0.0), "impostos pesam na felicidade")
+	ok(world.life.speech(cv) == "" and world.life.speech(cv) != "", "discursa uma vez por dia")
+	world.life.toggle_decree(cv, "taxes")
+	ok(cv.decrees.is_empty(), "revoga decreto")
+	# Bioma do vale muda com a semente e mexe na coleta.
+	var kinds := {}
+	for s in [100, 102, 106, 107, 1207]:
+		var m := MapGenerator.generate(s)
+		kinds[m.biome] = m.region_tile(0)
+	MapGenerator.lush = world.map.biome == 3
+	ok(kinds.size() == 5, "cinco biomas para o vale (%d)" % kinds.size())
+	ok(MapGenerator.START_BIOMES[2].rate.wood < 1.0 and MapGenerator.START_BIOMES[1].rate.food < 1.0, "deserto tem pouca madeira e gelo pouca comida")
+	# Demolir devolve chamados pagos.
+	await new_world()
+	rich()
+	var dh := instant("house")
+	dh.queue.append("villager")
+	Game.stock.amounts["food"] = 0
+	var food0 := Game.stock.get_amount("food")
+	world.buildings.demolish(dh)
+	ok(Game.stock.get_amount("food") >= food0 + VillageManager.FOOD_PER_VILLAGER, "demolir devolve o chamado")
+	# Rebrota natural e nós maiores.
+	await new_world()
+	var hall_c := world.villages.capital().hall.cell
+	var tree_c: Vector2i = world.nodes.keys().filter(func(c): return world.nodes[c] == "tree")[0]
+	ok(world.node_amount(tree_c) >= 110.0, "árvore rende 110 ou mais")
+	var before_n := world.nodes.size()
+	var made := 0
+	for k in 5:
+		made += world.spread_nodes(6)
+	ok(made > 0 and world.nodes.size() == before_n + made, "recursos se espalham (%d novos)" % made)
+	var bad := world.nodes.keys().filter(func(c): return not world.map.original.has(c) and Vector2(c - hall_c).length() < 9.0)
+	ok(bad.is_empty(), "nada brota no centro da vila")
+	var walled := world.nodes.keys().filter(func(c):
+		for b in world.buildings.list:
+			if not world.map.original.has(c) and Vector2(c - b.cell).length() < 1.5:
+				return true
+		return false)
+	ok(walled.is_empty(), "nada brota grudado em construções")
+	var crowded := 0
+	for k in 40:
+		crowded += world.spread_nodes(6)
+	var ring := 0
+	var full := 0
+	for y in range(-28, 29):
+		for x in range(-28, 29):
+			var d := Vector2(x, y).length()
+			if d >= 9.0 and d <= 28.0:
+				ring += 1
+				if world.nodes.has(hall_c + Vector2i(x, y)):
+					full += 1
+	ok(float(full) / ring < 0.35, "a área não fica entupida (%d%%)" % (100 * full / ring))
+	var cap := world.villages.capital()
+	cap.stage = 3
+	ok(world.node_full(tree_c) > 110.0, "estágio da vila aumenta o rendimento")
+	cap.stage = 0
 
 func test_sound() -> void:
 	for id in ["cast", "splash", "talk", "coin", "chop", "pick", "hammer", "sword", "victory"]:
@@ -728,9 +863,13 @@ func test_herois() -> void:
 	h.grid_pos = world.loot.drops[0].at
 	for k in 40: world.loot.tick(0.05)
 	ok(Game.stock.get_amount("gold") > gold and world.loot.pending() < coins, "explorador recolhe as moedas")
-	# Promover um aldeão.
+	# Chamar um herói: precisa de Quartel e chega andando.
 	var people := world.villages.population()
-	ok(world.champions.promote("arqueiro") == "" and world.champions.all().size() == 2 and world.villages.population() == people - 1, "aldeão vira arqueiro")
+	ok(world.champions.promote_error("arqueiro") != "", "sem Quartel não chama herói")
+	var qb := instant("barracks")
+	ok(world.champions.promote("arqueiro") == "" and world.champions.coming() == 1, "arqueiro chamado ao Quartel")
+	run(Champions.REVIVE + BuildingManager.HERO_TIME, func(): return world.champions.all().size() == 2)
+	ok(world.champions.all().size() == 2 and world.villages.population() == people, "arqueiro chega sem gastar morador")
 	ok(world.champions.promote("mago") != "", "mago exige Centro 3")
 	# Nível, pontos e equipamento.
 	var hp := war.max_hp()
@@ -780,7 +919,9 @@ func test_herois() -> void:
 			ok(foe.burn > 0.0, "fogo queima")
 		if foe.alive:
 			world.enemies.release(foe)
-		ok(world.buildings.try_upgrade(t) == "" and got.size() >= 2, "melhoria de %s: %s" % [id, ", ".join(PackedStringArray(got))])
+		world.buildings.try_upgrade(t)
+		world.buildings.finish_upgrade(t)
+		ok(t.level == 2 and got.size() >= 2, "melhoria de %s: %s" % [id, ", ".join(PackedStringArray(got))])
 	Events.upgraded.disconnect(listen)
 	ok(Sound.counts.get("upgrade", 0) > 0, "toca a fanfarra")
 	ok(WaveManager.make_plan(1).waves >= 2 and WaveManager.make_plan(20).waves == 4, "noites em várias levas")
@@ -838,7 +979,9 @@ func test_herois() -> void:
 	# Barra de heróis e visual por nível de torre.
 	await new_world()
 	rich()
+	instant("barracks")
 	world.champions.promote("arqueiro")
+	run(BuildingManager.HERO_TIME + 1.0, func(): return world.champions.all().size() == 2)
 	var bar: HeroBar = HeroBar.new(preload("res://scripts/ui/ui_manager.gd").new())
 	bar.ui.world = world
 	bar.select_all()

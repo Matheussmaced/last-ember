@@ -13,7 +13,7 @@ var attributes := {"strength": 1, "vitality": 1, "agility": 1, "intelligence": 1
 var talents := TalentTree.new()
 
 func xp_needed() -> int:
-	return int(40 + 22 * (level - 1) + 4.0 * pow(level - 1, 1.6))
+	return int(60 + 34 * (level - 1) + 7.0 * pow(level - 1, 1.65))
 
 func gain_xp(amount: int) -> void:
 	xp += int(round(amount * (1.0 + talents.total("xp") + 0.01 * (attributes.intelligence - 1))))
