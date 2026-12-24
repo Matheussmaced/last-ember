@@ -55,6 +55,17 @@ O executável não é assinado, então o Windows pode mostrar o aviso "O Windows
 
 O progresso é salvo no próprio computador, em `%APPDATA%\Godot\app_userdata\Vigilia de Brasaforte\save.json`. A pasta mantém o nome antigo de propósito, para quem jogou antes de o jogo se chamar LAST EMBER não perder o progresso.
 
+### Versão demo
+
+`LastEmberDemo.exe` é uma amostra gratuita do jogo, com o mesmo conteúdo e alguns limites:
+
+- um só personagem jogável: o explorador com a aparência "Lenço azul". O guerreiro inicial defende a vila, mas não dá para recrutar outros heróis;
+- 7 noites; depois da sétima dá para continuar construindo de dia, mas a próxima noite não começa;
+- Centro da Vila até o nível 2 e as outras construções até o nível 3;
+- só o burro no estábulo.
+
+A demo guarda o progresso em `demo_save.json`, separado do jogo completo.
+
 ### Opção 2: abrir o projeto no Godot
 
 1. Baixe o Godot 4.8 em godotengine.org (versão padrão, não precisa da versão .NET).
@@ -94,6 +105,7 @@ O volume da música e dos efeitos fica em Configurações. Dentro do jogo, o bot
 - `scripts/` tem o código do jogo, separado em núcleo, mundo, unidades, interface e progressão. Os dados (construções, monstros, ondas) ficam em `data/`.
 - `docs/ARQUITETURA.md` explica a estrutura e `docs/FUNCIONALIDADES.md` lista o que está pronto e o que falta, versão por versão.
 - `tools/` tem os geradores de arte (inclusive o renderizador 3D para pixel art das torres e montarias) e o script de exportação.
+- `folhas/` tem todos os sprites do jogo juntos em folhas separadas por categoria (explorador, moradores, heróis, monstros, chefes, montarias, torres, construções, natureza, objetos, equipamentos, itens, interface e terreno). `folhas/INDICE.md` diz o que é cada linha de cada folha. Para gerar de novo depois de mudar a arte: `godot --headless --path . --script res://tools/export_sheets.gd`.
 
 
 ## Exportar e testar
@@ -101,6 +113,10 @@ O volume da música e dos efeitos fica em Configurações. Dentro do jogo, o bot
 Exportar para Windows:
 
     godot --headless --path . --export-release Windows build/LastEmber.exe
+
+Exportar a demo (preset "Windows Demo", com o recurso `demo`):
+
+    godot --headless --path . --export-release "Windows Demo" build_demo/LastEmberDemo.exe
 
 Testes:
 

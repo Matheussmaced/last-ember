@@ -56,6 +56,7 @@ func hit(e: Enemy, amount: float, type: String, pierce := false) -> void:
 		var d := e.data
 		var at := e.position
 		var raider := e.camp < 0
+		var was_elite := e.elite
 		if d.splits > 0 and not e.small:
 			for k in d.splits:
 				var s := spawn(d.id, e.grid_pos + Vector2(k * 0.5 - 0.25, 0.1), e.hp_max / d.hp, e.dmg / d.damage, 1.0, 0.0, true)
@@ -66,6 +67,9 @@ func hit(e: Enemy, amount: float, type: String, pierce := false) -> void:
 		Game.kills += 1
 		Game.stats.gain_xp(d.xp)
 		Events.enemy_killed.emit(d, at, raider)
+		if was_elite:
+			Game.elites += 1
+			Events.elite_killed.emit(at)
 
 ## Inimigos num raio, usando o hash espacial.
 func in_radius(p: Vector2, r: float) -> Array[Enemy]:
@@ -128,13 +132,14 @@ func _update(e: Enemy, delta: float) -> void:
 	e.cooldown -= delta
 	e.slow_time -= delta
 	e.think -= delta
+	e.shun_t -= delta
 	if e.stun_time > 0.0:
 		e.stun_time -= delta
 		return
 	if e.think <= 0.0:
 		e.think = 0.35
 		_choose_prey(e)
-	var spd := e.speed * (1.0 + e.buff)
+	var spd: float = e.speed * (1.0 + e.buff) * Versus.enemy_speed(e)
 	if e.slow_time > 0.0:
 		spd *= 1.0 - e.slow_factor
 	if not e.is_prey_valid():
@@ -142,9 +147,18 @@ func _update(e: Enemy, delta: float) -> void:
 	if e.prey:
 		var d := e.grid_pos.distance_to(e.prey.grid_pos)
 		if d <= e.data.attack_range + e.reach():
+			if e.stuck_t <= 0.0:
+				e.stuck_hp = e.prey.hp
+			e.stuck_t += delta
+			if e.stuck_t > 20.0 and e.data.projectile != "":
+				e.stuck_t = 0.0
+				if e.prey.hp >= e.stuck_hp - 1.0 and e.camp < 0:
+					e.prey = null
+					e.shun_t = 10.0
+					return
 			_strike(e, e.prey, null)
 			return
-		if e.data.flying or _clear_line(e.grid_pos, e.prey.grid_pos):
+		if e.data.flying or _clear_line(e.grid_pos, e.prey.grid_pos) or _aggro_unit(e) == e.prey:
 			_move(e, e.prey.grid_pos, spd, delta)
 			return
 		e.prey = null
@@ -155,6 +169,19 @@ func _update(e: Enemy, delta: float) -> void:
 		return
 	if is_instance_valid(e.prey_building) and not e.prey_building.ruined and e.prey_building.distance_to(e.grid_pos) <= e.data.attack_range + e.reach():
 		_strike(e, null, e.prey_building)
+		return
+	var ab := _aggro_building(e)
+	if ab and ab == e.prey_building: # 1v1: anda até a torre que está atirando nele
+		var before := e.grid_pos
+		_move(e, ab.center(), spd, delta)
+		var stuck: float = e.get_meta("ab_stuck", 0.0)
+		stuck = stuck + delta if e.grid_pos.distance_to(before) < spd * delta * 0.3 else 0.0
+		e.set_meta("ab_stuck", stuck)
+		if stuck > 1.2: # sem caminho até a torre (muro no meio): volta ao caminho normal
+			e.set_meta("aggro_b_until", 0)
+			e.set_meta("ab_stuck", 0.0)
+			e.set_meta("ab_ignore", ab)
+			e.set_meta("ab_ignore_until", Time.get_ticks_msec() + 6000)
 		return
 	if e.village == null or not e.village.standing():
 		e.village = world.villages.capital()
@@ -191,6 +218,21 @@ func _choose_prey(e: Enemy) -> void:
 	elif e.data.behavior == "siege":
 		sight = 1.2
 	e.prey = world.units.nearest(e.grid_pos, sight)
+	if e.camp < 0 and e.has_meta("aggro") and Time.get_ticks_msec() < int(e.get_meta("aggro_until", 0)):
+		var a = e.get_meta("aggro")
+		if is_instance_valid(a) and a.alive and a.sheltered_in == null and a.grid_pos.distance_to(e.grid_pos) < 9.0:
+			e.prey = a # revida em quem está batendo nele, em vez de seguir para o muro
+			e.shun_t = 0.0
+			return
+	var ab := _aggro_building(e)
+	if ab:
+		e.prey = null
+		e.prey_building = ab
+		return
+	if e.shun_t > 0.0 and e.camp < 0:
+		e.prey = null
+	elif e.prey == null:
+		e.stuck_t = 0.0
 	if e.camp < 0 and (e.data.projectile != "" or e.data.behavior == "siege" or e.data.boss):
 		var bd := e.data.attack_range + e.reach()
 		for k in 8:
@@ -276,3 +318,21 @@ func _clear_line(a: Vector2, b: Vector2) -> bool:
 		if not _walkable(Vector2i(a.lerp(b, float(i) / steps))):
 			return false
 	return true
+
+## 1v1: unidade que bateu neste monstro nos últimos segundos (ele revida nela).
+func _aggro_unit(e: Enemy) -> Unit:
+	if not Versus.active or not e.has_meta("aggro") or Time.get_ticks_msec() >= int(e.get_meta("aggro_until", 0)):
+		return null
+	var a = e.get_meta("aggro")
+	return a if is_instance_valid(a) and a.alive else null
+
+## 1v1: torre que atirou neste monstro nos últimos segundos (ele vai até ela).
+func _aggro_building(e: Enemy) -> Building:
+	if not Versus.active or e.camp >= 0 or not e.has_meta("aggro_b") or Time.get_ticks_msec() >= int(e.get_meta("aggro_b_until", 0)):
+		return null
+	var b = e.get_meta("aggro_b")
+	if not is_instance_valid(b) or b.ruined or b.distance_to(e.grid_pos) > 10.0:
+		return null
+	if e.get_meta("ab_ignore", null) == b and Time.get_ticks_msec() < int(e.get_meta("ab_ignore_until", 0)):
+		return null
+	return b

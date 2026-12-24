@@ -69,6 +69,8 @@ func create(champ: Dictionary, at: Vector2i, v: Village) -> Unit:
 
 ## Motivo para não promover, ou "".
 func promote_error(cls: String) -> String:
+	if Game.demo:
+		return Game.DEMO_LOCKED + ": a demo não recruta heróis"
 	if world.villages.capital().hall.level < CLASSES[cls].hall:
 		return "Centro nível %d" % CLASSES[cls].hall
 	if barracks() == null:
@@ -154,7 +156,7 @@ func speed(u: Unit) -> float:
 	return u.data.speed * (1.0 + 0.5 * (haste(u) - 1.0) + gear_bonus(u, "speed"))
 
 static func xp_needed(level: int) -> int:
-	return 40 + 28 * level + 2 * level * level
+	return int(PlayerStats.slow(level) * (40 + 28 * level + 2 * level * level)) # 0.8: mais lento a partir do nível 4
 
 func gain_xp(u: Unit, amount: int) -> void:
 	if u.champ.level >= MAX_LEVEL:

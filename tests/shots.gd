@@ -415,7 +415,7 @@ func _cavalo() -> void:
 	for c in h.get_parent().get_children():
 		if c != h and c is CanvasItem: c.visible = false
 	Game.riding = true
-	var sheet := Image.create(8 * 170, 3 * 190, false, Image.FORMAT_RGBA8)
+	var sheet := Image.create(8 * 170, 3 * 230, false, Image.FORMAT_RGBA8)
 	for tier in 3:
 		Game.mount = tier + 1
 		for k in 8:
@@ -429,7 +429,7 @@ func _cavalo() -> void:
 			w.camera.force_update_scroll()
 			await RenderingServer.frame_post_draw
 			await RenderingServer.frame_post_draw
-			sheet.blit_rect(get_viewport().get_texture().get_image(), Rect2i(555, 190, 170, 190), Vector2i(k * 170, tier * 190))
+			sheet.blit_rect(get_viewport().get_texture().get_image(), Rect2i(555, 150, 170, 230), Vector2i(k * 170, tier * 230))
 	sheet.save_png(out.path_join("montado.png"))
 
 func _batalha() -> void:
@@ -622,3 +622,342 @@ func _hud_tamanho() -> void:
 	main.apply_scale()
 	main.ui.open("settings")
 	await shot("config", 10)
+
+## Pacote "mundo vivo": cada bioma de dia, ao entardecer e à noite, e a água mais próxima.
+## godot ... res://tests/shots.tscn -- <saída> vivo_<semente>
+func _vivo(seed: String) -> void:
+	Game.look = HeroClass.clean({"class": "guerreiro", "name": "Aldren", "visual": 1})
+	main.seed_text = seed
+	main.start_game(false)
+	w = main.world
+	Game.settings.show_hints = false
+	for i in 40: w.step(0.05)
+	w.exploration.reveal(Vector2(World.START_HALL), 34.0)
+	var at := Iso.to_screen(Vector2(World.START_HALL) + Vector2(1, 3))
+	w.move_camera(at)
+	await shot("vivo_%s_dia" % seed, 30)
+	w.time_left = 18.0
+	w.step(0.05)
+	await shot("vivo_%s_tarde" % seed, 10)
+	Game.wave = 3
+	w.start_night()
+	for i in 300: w.step(0.05)
+	w.move_camera(at)
+	await shot("vivo_%s_noite" % seed, 30)
+	# água mais próxima do Centro
+	var best := Vector2i(-1, -1)
+	for r in range(4, 34):
+		for y in range(-r, r + 1):
+			for x in range(-r, r + 1):
+				var c := World.START_HALL + Vector2i(x, y)
+				if best.x < 0 and MapGenerator.inside(c) and w.map.tile(c) == MapGenerator.T.WATER:
+					best = c
+	if best.x >= 0:
+		w.move_camera(Iso.to_screen(Vector2(best)))
+		await shot("vivo_%s_agua_noite" % seed, 20)
+func _vivo_1207() -> void: await _vivo("1207")
+func _vivo_107() -> void: await _vivo("107")
+func _vivo_102() -> void: await _vivo("102")
+func _vivo_106() -> void: await _vivo("106")
+func _vivo_100() -> void: await _vivo("100")
+
+## Os dez chefes lado a lado (quatro antigos e seis novos), andando e golpeando.
+func _chefes() -> void:
+	start()
+	for i in 20: w.step(0.05)
+	var ids := ["black_knight", "elder_golem", "lich", "dragon", "slime_king", "spider_queen", "ancient_ent", "hydra", "infernal_minotaur", "frost_titan"]
+	var list := []
+	for i in ids.size():
+		var e: Enemy = w.enemies.spawn(ids[i], Vector2(World.START_HALL) + Vector2(-6 + (i % 5) * 5, 8 + (i / 5) * 6))
+		e.moving = true
+		list.append(e)
+	w.move_camera(Iso.to_screen(Vector2(World.START_HALL) + Vector2(2, 12)))
+	main.change_zoom(-1)
+	for k in 30:
+		for e in list:
+			e.position += Vector2(0.6, 0.0)
+			e.animate(0.05)
+		await get_tree().process_frame
+	await shot("chefes_andando", 2)
+	for e in list:
+		e.strike = 0.3
+		e.animate(0.05)
+	for k in 8:
+		for e in list:
+			e.animate(0.05)
+		await get_tree().process_frame
+	await shot("chefes_golpe", 2)
+
+## Construtor andando e depois martelando, quadro a quadro (para caçar sprite quebrado na troca).
+func _troca() -> void:
+	Game.settings.zoom = 3
+	start()
+	for i in 6: w.step(0.05)
+	w.set_process(false)
+	for u in w.units.list: u.visible = false
+	var u: Unit = w.units.list[1]
+	u.visible = true
+	u.set_sheet("construtor")
+	var home := Iso.to_screen(Vector2(w.free_near(World.START_HALL + Vector2i(3, 9))))
+	u.position = home
+	u.facing = Iso.to_grid(Vector2(1, 0.4))
+	var strip := Image.create(8 * 120, 3 * 130, false, Image.FORMAT_RGBA8)
+	for k in 24:
+		var phase := "andar" if k < 8 else ("parar" if k < 12 else "martelar")
+		u.moving = phase == "andar"
+		u.working = phase == "martelar"
+		u.job = Unit.Job.BUILD if u.working else Unit.Job.MOVE
+		u.res_kind = ""
+		for q in 5:
+			if u.moving: u.position += Vector2(1, 0.4).normalized() * 1.0
+			u.animate(0.033)
+		w.cam_pos = u.position
+		w._update_view()
+		w.camera.force_update_scroll()
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		strip.blit_rect(get_viewport().get_texture().get_image(), Rect2i(580, 250, 120, 130), Vector2i((k % 8) * 120, (k / 8) * 130))
+	strip.save_png(out.path_join("troca.png"))
+
+## Demo: título, criação travada e tela final.
+func _demo() -> void:
+	Game.demo = true
+	main.ui.open("menu")
+	await shot("demo_menu", 20)
+	Game.look = HeroClass.clean({"name": "Aldren"})
+	main.ui.open("create")
+	await shot("demo_criar")
+	start()
+	for i in 6: w.step(0.05)
+	Game.wave = Game.DEMO_WAVES + 1
+	Game.kills = 214
+	Panels.last_report = {"victory": true, "wave": Game.DEMO_WAVES, "kills": 61, "integrity": 0.82, "lost": 0, "fallen": 0, "reward": {}, "xp": 0}
+	main.ui.open("demo_end")
+	await shot("demo_fim", 10)
+
+## Barras de vida sobre monstros com folhas novas.
+func _barras() -> void:
+	Game.settings.zoom = 2
+	start()
+	for i in 6: w.step(0.05)
+	w.set_process(false)
+	var home := Iso.to_screen(Vector2(w.free_near(World.START_HALL + Vector2i(3, 9))))
+	var i := 0
+	for id in ["goblin", "orc", "lich", "dragon"]:
+		var e: Enemy = w.enemies.spawn(id, Iso.to_grid(home + Vector2(-150 + i * 100, 40)))
+		e.hp = e.hp_max * 0.5
+		e.animate(0.016)
+		e.queue_redraw()
+		i += 1
+	w.cam_pos = home
+	w._update_view()
+	await shot("barras", 8)
+
+func _cavalo_azul() -> void:
+	Game.settings.zoom = 3
+	Game.look = HeroClass.clean({"name": "Aldren", "visual": 1})
+	main.seed_text = "1207"
+	main.start_game(false)
+	w = main.world
+	for i in 6: w.step(0.05)
+	var h := w.units.hero
+	h.grid_pos = Vector2(w.free_near(World.START_HALL + Vector2i(3, 9))) + Vector2(0.5, 0.5)
+	h.position = Iso.to_screen(h.grid_pos)
+	w.set_process(false)
+	for c in h.get_parent().get_children():
+		if c != h and c is CanvasItem: c.visible = false
+	Game.riding = true
+	var sheet := Image.create(8 * 170, 3 * 230, false, Image.FORMAT_RGBA8)
+	for tier in 3:
+		Game.mount = tier + 1
+		for k in 8:
+			var dir := (Vector2.from_angle(k * PI / 4.0) * Vector2(1.0, 0.5)).normalized()
+			for q in 7:
+				h.moving = true
+				h.position += dir * 1.6
+				h.animate(0.03)
+			w.cam_pos = h.position
+			w._update_view()
+			w.camera.force_update_scroll()
+			await RenderingServer.frame_post_draw
+			await RenderingServer.frame_post_draw
+			sheet.blit_rect(get_viewport().get_texture().get_image(), Rect2i(555, 150, 170, 230), Vector2i(k * 170, tier * 230))
+	sheet.save_png(out.path_join("montado_azul.png"))
+
+## HUD aberto e com tudo recolhido.
+func _hud_recolher() -> void:
+	start()
+	for i in 10: w.step(0.05)
+	Game.settings.hud_folded = []
+	main.ui.hud._apply_folds()
+	await shot("hud_aberto", 10)
+	main.ui.hud.toggle_all_folds()
+	await shot("hud_recolhido", 10)
+	Game.settings.hud_folded = []
+	Game.save_settings()
+
+## 0.8: santuário (apagado e aceso), fim de noite com o gancho e o sonho, e o relógio com o chefe.
+func _v08() -> void:
+	Game.settings.zoom = 2
+	start()
+	for i in 6: w.step(0.05)
+	var sh := w.shrines
+	var c: Vector2i = sh.cells[0]
+	w.exploration.reveal(Vector2(c), 12.0)
+	w.units.hero.position = Iso.to_screen(Vector2(c) + Vector2(2.5, 2.5))
+	w.units.hero.grid_pos = Vector2(c) + Vector2(2.5, 2.5)
+	w.cam_pos = Iso.to_screen(Vector2(c))
+	await shot("v08_santuario_apagado", 10)
+	Game.shrines = [0]
+	sh.refresh()
+	w.time_left = 20.0
+	await shot("v08_santuario_aceso", 300)
+	Game.wave = 6
+	Game.dreams = []
+	Panels.last_report = {"victory": true, "wave": 5, "kills": 74, "integrity": 0.71, "lost": 0, "fallen": 0, "reward": {"gold": 30, "wood": 25, "stone": 16}, "xp": 50, "dream": 0}
+	Game.dreams = [0]
+	main.ui.open("results")
+	await shot("v08_amanhecer", 10)
+
+## Herói nas aparências pedidas, a pé e nos três animais, parado e andando para os 4 lados (uma folha por aparência).
+func _personagens() -> void:
+	Game.settings.zoom = 3
+	Game.look = HeroClass.clean({"name": "Aldren", "visual": 2})
+	main.seed_text = "1207"
+	main.start_game(false)
+	w = main.world
+	for i in 6: w.step(0.05)
+	var h := w.units.hero
+	w.set_process(false)
+	for c in h.get_parent().get_children():
+		if c != h and c is CanvasItem: c.visible = false
+	var dirs := [Vector2(1, 0), Vector2(-1, 0), Vector2(0, -1), Vector2(0, 1)]
+	for look in [2, 1, 6, 12, 17]:
+		Game.look = HeroClass.clean({"name": "Aldren", "visual": look})
+		h.dress_hero()
+		var sheet := Image.create(5 * 170, 4 * 230, false, Image.FORMAT_RGBA8)
+		for tier in 4:
+			Game.riding = tier > 0
+			Game.mount = tier
+			for col in 5:
+				h.grid_pos = Vector2(w.free_near(World.START_HALL + Vector2i(3, 9))) + Vector2(0.5, 0.5)
+				h.position = Iso.to_screen(h.grid_pos)
+				h.last_pos = Vector2.INF
+				if col == 0:
+					h.moving = false
+					for q in 9: h.animate(0.05)
+				else:
+					var dir: Vector2 = (dirs[col - 1] * Vector2(1.0, 0.5)).normalized()
+					h.facing = Iso.to_grid(dir)
+					for q in 11:
+						h.moving = true
+						h.position += dir * 2.6
+						h.animate(0.03)
+				w.cam_pos = h.position
+				w._update_view()
+				w.camera.force_update_scroll()
+				await RenderingServer.frame_post_draw
+				await RenderingServer.frame_post_draw
+				sheet.blit_rect(get_viewport().get_texture().get_image(), Rect2i(555, 150, 170, 230), Vector2i(col * 170, tier * 230))
+		sheet.save_png(out.path_join("look_%02d.png" % look))
+	Game.riding = false
+
+var spots_last := []
+## Guardião da Brasa: tela de mapas, talentos, história, partida em andamento e resultado.
+func _guardiao() -> void:
+	GuardiaoData.path = "user://guardiao_shots.json"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GuardiaoData.path))
+	GuardiaoData.load_progress()
+	GuardiaoData.progress.brasas = 14
+	GuardiaoData.progress.stars = {"vale_0": 3, "vale_1": 2}
+	GuardiaoData.progress.talents = {"a0_s1": 1, "a0_s2": 1, "a0_n1": 1, "r0": 1, "a2_s1": 1}
+	GuardiaoData.save_progress()
+	main.ui.open("guardiao")
+	await shot("g1_mapas")
+	Panels.guard_tab = "talentos"
+	GuardiaoWeb.selected = "a0_n1"
+	main.ui.open("guardiao")
+	await shot("g2_talentos")
+	Panels.guard_tab = "mapas"
+	for pick in [["vale", 1], ["passo", 1], ["dunas", 2]]:
+		main.start_guardiao(pick[0], pick[1], false)
+		var g: Guardiao = main.guard
+		if pick[0] == "vale":
+			await shot("g3_historia_" + pick[0])
+		main.guard_hud.overlay.queue_free()
+		main.guard_hud.overlay = null
+		g.paused = true
+		g.gold = 2400
+		# defesa de exemplo perto das curvas
+		var spots := []
+		for y in GuardiaoData.N:
+			for x in GuardiaoData.N:
+				var c := Vector2i(x + Guardiao.PAD, y + Guardiao.PAD)
+				if g.can_build(c) and g.road_dist(g.center(c)) < 2.8:
+					spots.append(c)
+		var kinds := GuardiaoData.TOWER_ORDER
+		for k in mini(16, spots.size()):
+			var c: Vector2i = spots[(k * 37) % spots.size()]
+			if g.build(c, kinds[k % kinds.size()]):
+				for u in k % 4: g.upgrade(c)
+		for w in 6:
+			g.call_wave()
+			for i in 120: g.step(0.05)
+		g.paused = false
+		for i in 40:
+			g.step(0.05)
+			await get_tree().process_frame
+		g.selected = g.towers.keys()[2]
+		g.paused = true
+		main.guard_hud.refresh()
+		await shot("g4_partida_" + pick[0])
+		spots_last = spots
+	var g2: Guardiao = main.guard
+	g2.build_id = "mage_tower"
+	for c in spots_last:
+		if g2.can_build(c):
+			g2.hover = c
+			break
+	g2.selected = Vector2i(-1, -1)
+	main.guard_hud.refresh()
+	Guardiao.auto = true
+	main.guard_hud.refresh()
+	await shot("g5_construir")
+	Guardiao.auto = false
+	g2.lives = 17
+	g2.wave = 15
+	g2.queue.clear()
+	for f in g2.foes.duplicate(): g2._release(f)
+	g2.paused = false
+	await shot("g6_vitoria")
+
+## Jogos salvos: só lê os slots, não grava nada.
+func _slots() -> void:
+	Panels.slot_mode = "new"
+	main.ui.open("slots")
+	await shot("s1_novo")
+	Panels.slot_mode = "load"
+	main.ui.open("slots")
+	await shot("s2_carregar")
+
+## Menu: fundo em paralaxe no entardecer, noite, amanhecer e dia.
+func _menu_fundo() -> void:
+	for p in [["m1_entardecer", 0.04], ["m2_noite", 0.25], ["m3_amanhecer", 0.5], ["m4_dia", 0.75]]:
+		MenuBackdrop.clock = MenuBackdrop.CYCLE * p[1]
+		main.ui.open("menu")
+		await get_tree().create_timer(1.2).timeout
+		await shot(p[0])
+
+## Tela do 1v1: os três cartões, a fila procurando e a pergunta do robô (estado montado só para a foto).
+func _versus_tela() -> void:
+	main.ui.open("versus")
+	await shot("v1_lobby")
+	Versus.searching = true
+	Versus.search_t = 14.0
+	Versus.queue_online = 3
+	main.ui.open("versus")
+	await shot("v2_fila")
+	Versus.queue_ask = true
+	main.ui.open("versus")
+	await shot("v3_robo")
+	Versus.leave_net()

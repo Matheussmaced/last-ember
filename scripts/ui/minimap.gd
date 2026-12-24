@@ -80,6 +80,10 @@ func _draw() -> void:
 		var p: Dictionary = world.map.pois[i]
 		if ex.is_revealed(p.cell):
 			_dot(at(p.cell), Color("8a8492") if ex.claimed.has(i) else Color("ff70d8"), 3 if big else 2)
+	if world.shrines:
+		for k in world.shrines.cells.size():
+			if ex.is_revealed(world.shrines.cells[k]):
+				_dot(at(world.shrines.cells[k]), Color("ffb040") if Shrines.is_lit(k) else Color("7fb0ff"), 3 if big else 2)
 	for e in world.enemies.active:
 		if ex.is_revealed(Vector2i(e.grid_pos)) and e.camp < 0:
 			_dot(at(e.grid_pos), Color("ff4a3a"), 2)

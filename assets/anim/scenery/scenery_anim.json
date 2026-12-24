@@ -1,0 +1,2036 @@
+{
+ "town_hall_0": {
+  "w": 124,
+  "h": 133,
+  "x": 62,
+  "y": 96,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "house_0": {
+  "w": 82,
+  "h": 92,
+  "x": 41,
+  "y": 70,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "house_b_0": {
+  "w": 84,
+  "h": 129,
+  "x": 42,
+  "y": 107,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "farm_0": {
+  "w": 138,
+  "h": 89,
+  "x": 69,
+  "y": 51,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "sawmill_0": {
+  "w": 78,
+  "h": 84,
+  "x": 39,
+  "y": 60,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "sign": {
+  "w": 18,
+  "h": 30,
+  "x": 10,
+  "y": 25,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "banner": {
+  "w": 24,
+  "h": 42,
+  "x": 6,
+  "y": 38,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "fence": {
+  "w": 32,
+  "h": 34,
+  "x": 17,
+  "y": 25,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "barricade": {
+  "w": 31,
+  "h": 36,
+  "x": 18,
+  "y": 27,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "barrels": {
+  "w": 22,
+  "h": 30,
+  "x": 12,
+  "y": 23,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "rock_0": {
+  "w": 26,
+  "h": 22,
+  "x": 13,
+  "y": 15,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "market_2": {
+  "w": 98,
+  "h": 85,
+  "x": 49,
+  "y": 55,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "tavern_2": {
+  "w": 83,
+  "h": 135,
+  "x": 43,
+  "y": 113,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "temple_2": {
+  "w": 95,
+  "h": 90,
+  "x": 48,
+  "y": 66,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "barracks_2": {
+  "w": 138,
+  "h": 133,
+  "x": 69,
+  "y": 92,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "blacksmith_2": {
+  "w": 104,
+  "h": 117,
+  "x": 52,
+  "y": 85,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "crate": {
+  "w": 28,
+  "h": 32,
+  "x": 14,
+  "y": 25,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "chest": {
+  "w": 31,
+  "h": 36,
+  "x": 14,
+  "y": 28,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "hay": {
+  "w": 33,
+  "h": 28,
+  "x": 16,
+  "y": 20,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "campfire": {
+  "w": 31,
+  "h": 51,
+  "x": 16,
+  "y": 43,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "totem": {
+  "w": 36,
+  "h": 42,
+  "x": 18,
+  "y": 36,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "ballista_tower_lv6": {
+  "w": 86,
+  "h": 171,
+  "x": 43,
+  "y": 149,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "ballista_tower_lv6_attack": {
+  "w": 86,
+  "h": 171,
+  "x": 43,
+  "y": 149,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "ballista_tower_lv7": {
+  "w": 90,
+  "h": 179,
+  "x": 45,
+  "y": 156,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "ballista_tower_lv7_attack": {
+  "w": 90,
+  "h": 179,
+  "x": 45,
+  "y": 156,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "ballista_tower_lv8": {
+  "w": 94,
+  "h": 185,
+  "x": 47,
+  "y": 161,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "ballista_tower_lv8_attack": {
+  "w": 94,
+  "h": 185,
+  "x": 47,
+  "y": 161,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "ballista_tower_lv9": {
+  "w": 98,
+  "h": 192,
+  "x": 49,
+  "y": 167,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "ballista_tower_lv9_attack": {
+  "w": 98,
+  "h": 192,
+  "x": 49,
+  "y": 167,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "ballista_tower_lv10": {
+  "w": 102,
+  "h": 199,
+  "x": 51,
+  "y": 173,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "ballista_tower_lv10_attack": {
+  "w": 102,
+  "h": 199,
+  "x": 51,
+  "y": 173,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "fire_tower_lv6": {
+  "w": 89,
+  "h": 179,
+  "x": 46,
+  "y": 157,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "fire_tower_lv6_attack": {
+  "w": 89,
+  "h": 179,
+  "x": 46,
+  "y": 157,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "fire_tower_lv7": {
+  "w": 92,
+  "h": 188,
+  "x": 47,
+  "y": 165,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "fire_tower_lv7_attack": {
+  "w": 92,
+  "h": 188,
+  "x": 47,
+  "y": 165,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "fire_tower_lv8": {
+  "w": 96,
+  "h": 196,
+  "x": 49,
+  "y": 172,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "fire_tower_lv8_attack": {
+  "w": 96,
+  "h": 196,
+  "x": 49,
+  "y": 172,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "fire_tower_lv9": {
+  "w": 101,
+  "h": 205,
+  "x": 52,
+  "y": 180,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "fire_tower_lv9_attack": {
+  "w": 101,
+  "h": 205,
+  "x": 52,
+  "y": 180,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "fire_tower_lv10": {
+  "w": 105,
+  "h": 214,
+  "x": 54,
+  "y": 188,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "fire_tower_lv10_attack": {
+  "w": 105,
+  "h": 214,
+  "x": 54,
+  "y": 188,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "rock_1": {
+  "w": 45,
+  "h": 38,
+  "x": 21,
+  "y": 28,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "snowrock": {
+  "w": 44,
+  "h": 40,
+  "x": 23,
+  "y": 28,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "sandrock": {
+  "w": 44,
+  "h": 35,
+  "x": 23,
+  "y": 23,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "iron": {
+  "w": 31,
+  "h": 33,
+  "x": 17,
+  "y": 23,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "gold": {
+  "w": 35,
+  "h": 33,
+  "x": 21,
+  "y": 23,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "ballista_tower_lv1": {
+  "w": 66,
+  "h": 136,
+  "x": 33,
+  "y": 119,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "ballista_tower_lv1_attack": {
+  "w": 66,
+  "h": 136,
+  "x": 33,
+  "y": 119,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "ballista_tower_lv2": {
+  "w": 70,
+  "h": 143,
+  "x": 35,
+  "y": 125,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "ballista_tower_lv2_attack": {
+  "w": 70,
+  "h": 143,
+  "x": 35,
+  "y": 125,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "ballista_tower_lv3": {
+  "w": 74,
+  "h": 150,
+  "x": 37,
+  "y": 131,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "ballista_tower_lv3_attack": {
+  "w": 74,
+  "h": 150,
+  "x": 37,
+  "y": 131,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "ballista_tower_lv4": {
+  "w": 78,
+  "h": 157,
+  "x": 39,
+  "y": 137,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "ballista_tower_lv4_attack": {
+  "w": 78,
+  "h": 157,
+  "x": 39,
+  "y": 137,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "ballista_tower_lv5": {
+  "w": 82,
+  "h": 164,
+  "x": 41,
+  "y": 143,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "ballista_tower_lv5_attack": {
+  "w": 82,
+  "h": 164,
+  "x": 41,
+  "y": 143,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "bones": {
+  "w": 33,
+  "h": 25,
+  "x": 18,
+  "y": 16,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "well": {
+  "w": 49,
+  "h": 62,
+  "x": 24,
+  "y": 51,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "stall_red": {
+  "w": 52,
+  "h": 60,
+  "x": 27,
+  "y": 47,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "stall_blue": {
+  "w": 52,
+  "h": 60,
+  "x": 27,
+  "y": 47,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "rail_x": {
+  "w": 42,
+  "h": 36,
+  "x": 21,
+  "y": 26,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "blacksmith_1": {
+  "w": 94,
+  "h": 111,
+  "x": 47,
+  "y": 82,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "wall_1": {
+  "w": 51,
+  "h": 71,
+  "x": 26,
+  "y": 57,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "gate_1": {
+  "w": 51,
+  "h": 67,
+  "x": 26,
+  "y": 54,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "town_hall_2": {
+  "w": 148,
+  "h": 160,
+  "x": 74,
+  "y": 117,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "house_2": {
+  "w": 82,
+  "h": 137,
+  "x": 41,
+  "y": 115,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "house_1": {
+  "w": 82,
+  "h": 133,
+  "x": 41,
+  "y": 111,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "house_b_1": {
+  "w": 84,
+  "h": 133,
+  "x": 42,
+  "y": 111,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "farm_1": {
+  "w": 138,
+  "h": 116,
+  "x": 69,
+  "y": 78,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "sawmill_1": {
+  "w": 81,
+  "h": 86,
+  "x": 39,
+  "y": 62,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "quarry_1": {
+  "w": 82,
+  "h": 68,
+  "x": 45,
+  "y": 50,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "frost_tower_lv6": {
+  "w": 87,
+  "h": 146,
+  "x": 44,
+  "y": 124,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "frost_tower_lv6_attack": {
+  "w": 87,
+  "h": 146,
+  "x": 44,
+  "y": 124,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "frost_tower_lv7": {
+  "w": 91,
+  "h": 151,
+  "x": 46,
+  "y": 128,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "frost_tower_lv7_attack": {
+  "w": 91,
+  "h": 151,
+  "x": 46,
+  "y": 128,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "frost_tower_lv8": {
+  "w": 94,
+  "h": 159,
+  "x": 47,
+  "y": 135,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "frost_tower_lv8_attack": {
+  "w": 94,
+  "h": 159,
+  "x": 47,
+  "y": 135,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "frost_tower_lv9": {
+  "w": 101,
+  "h": 166,
+  "x": 51,
+  "y": 141,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "frost_tower_lv9_attack": {
+  "w": 101,
+  "h": 166,
+  "x": 51,
+  "y": 141,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "frost_tower_lv10": {
+  "w": 103,
+  "h": 174,
+  "x": 52,
+  "y": 148,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "frost_tower_lv10_attack": {
+  "w": 103,
+  "h": 174,
+  "x": 52,
+  "y": 148,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "mage_tower_lv6": {
+  "w": 86,
+  "h": 149,
+  "x": 43,
+  "y": 127,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "mage_tower_lv6_attack": {
+  "w": 86,
+  "h": 149,
+  "x": 43,
+  "y": 127,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "mage_tower_lv7": {
+  "w": 90,
+  "h": 155,
+  "x": 45,
+  "y": 132,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "mage_tower_lv7_attack": {
+  "w": 90,
+  "h": 155,
+  "x": 45,
+  "y": 132,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "mage_tower_lv8": {
+  "w": 94,
+  "h": 162,
+  "x": 47,
+  "y": 138,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "mage_tower_lv8_attack": {
+  "w": 94,
+  "h": 162,
+  "x": 47,
+  "y": 138,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "mage_tower_lv9": {
+  "w": 98,
+  "h": 170,
+  "x": 49,
+  "y": 145,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "mage_tower_lv9_attack": {
+  "w": 98,
+  "h": 170,
+  "x": 49,
+  "y": 145,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "mage_tower_lv10": {
+  "w": 102,
+  "h": 177,
+  "x": 51,
+  "y": 151,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "mage_tower_lv10_attack": {
+  "w": 102,
+  "h": 177,
+  "x": 51,
+  "y": 151,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "site_4": {
+  "w": 174,
+  "h": 129,
+  "x": 87,
+  "y": 83,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "rubble_1": {
+  "w": 41,
+  "h": 46,
+  "x": 18,
+  "y": 38,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "rubble_2": {
+  "w": 68,
+  "h": 71,
+  "x": 32,
+  "y": 53,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "rubble_3": {
+  "w": 101,
+  "h": 83,
+  "x": 51,
+  "y": 59,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "rubble_4": {
+  "w": 144,
+  "h": 107,
+  "x": 71,
+  "y": 73,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "cannon_tower_lv1": {
+  "w": 75,
+  "h": 107,
+  "x": 33,
+  "y": 90,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "cannon_tower_lv1_attack": {
+  "w": 75,
+  "h": 107,
+  "x": 33,
+  "y": 90,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "cannon_tower_lv2": {
+  "w": 78,
+  "h": 112,
+  "x": 35,
+  "y": 94,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "cannon_tower_lv2_attack": {
+  "w": 78,
+  "h": 112,
+  "x": 35,
+  "y": 94,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "cannon_tower_lv3": {
+  "w": 80,
+  "h": 118,
+  "x": 37,
+  "y": 99,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "cannon_tower_lv3_attack": {
+  "w": 80,
+  "h": 118,
+  "x": 37,
+  "y": 99,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "cannon_tower_lv4": {
+  "w": 84,
+  "h": 126,
+  "x": 39,
+  "y": 106,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "cannon_tower_lv4_attack": {
+  "w": 84,
+  "h": 126,
+  "x": 39,
+  "y": 106,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "cannon_tower_lv5": {
+  "w": 87,
+  "h": 132,
+  "x": 41,
+  "y": 111,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "cannon_tower_lv5_attack": {
+  "w": 87,
+  "h": 132,
+  "x": 41,
+  "y": 111,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "barracks_0": {
+  "w": 118,
+  "h": 119,
+  "x": 59,
+  "y": 83,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "blacksmith_0": {
+  "w": 86,
+  "h": 105,
+  "x": 43,
+  "y": 78,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "wall_0": {
+  "w": 49,
+  "h": 59,
+  "x": 24,
+  "y": 45,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "gate_0": {
+  "w": 48,
+  "h": 57,
+  "x": 24,
+  "y": 44,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "town_hall_1": {
+  "w": 136,
+  "h": 146,
+  "x": 68,
+  "y": 106,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "mage_tower_lv1": {
+  "w": 66,
+  "h": 115,
+  "x": 33,
+  "y": 98,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "mage_tower_lv1_attack": {
+  "w": 66,
+  "h": 115,
+  "x": 33,
+  "y": 98,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "mage_tower_lv2": {
+  "w": 70,
+  "h": 122,
+  "x": 35,
+  "y": 104,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "mage_tower_lv2_attack": {
+  "w": 70,
+  "h": 122,
+  "x": 35,
+  "y": 104,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "mage_tower_lv3": {
+  "w": 74,
+  "h": 128,
+  "x": 37,
+  "y": 109,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "mage_tower_lv3_attack": {
+  "w": 74,
+  "h": 128,
+  "x": 37,
+  "y": 109,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "mage_tower_lv4": {
+  "w": 78,
+  "h": 134,
+  "x": 39,
+  "y": 114,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "mage_tower_lv4_attack": {
+  "w": 78,
+  "h": 134,
+  "x": 39,
+  "y": 114,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "mage_tower_lv5": {
+  "w": 82,
+  "h": 141,
+  "x": 41,
+  "y": 120,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "mage_tower_lv5_attack": {
+  "w": 82,
+  "h": 141,
+  "x": 41,
+  "y": 120,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "warehouse_1": {
+  "w": 84,
+  "h": 89,
+  "x": 44,
+  "y": 66,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "market_1": {
+  "w": 88,
+  "h": 82,
+  "x": 44,
+  "y": 54,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "tavern_1": {
+  "w": 83,
+  "h": 133,
+  "x": 43,
+  "y": 111,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "temple_1": {
+  "w": 91,
+  "h": 86,
+  "x": 46,
+  "y": 63,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "barracks_1": {
+  "w": 128,
+  "h": 128,
+  "x": 64,
+  "y": 90,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "archer_tower_lv6": {
+  "w": 86,
+  "h": 142,
+  "x": 43,
+  "y": 120,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "archer_tower_lv6_attack": {
+  "w": 86,
+  "h": 142,
+  "x": 43,
+  "y": 120,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "archer_tower_lv7": {
+  "w": 90,
+  "h": 142,
+  "x": 45,
+  "y": 119,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "archer_tower_lv7_attack": {
+  "w": 90,
+  "h": 142,
+  "x": 45,
+  "y": 119,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "archer_tower_lv8": {
+  "w": 94,
+  "h": 148,
+  "x": 47,
+  "y": 124,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "archer_tower_lv8_attack": {
+  "w": 94,
+  "h": 148,
+  "x": 47,
+  "y": 124,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "archer_tower_lv9": {
+  "w": 98,
+  "h": 153,
+  "x": 49,
+  "y": 128,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "archer_tower_lv9_attack": {
+  "w": 98,
+  "h": 153,
+  "x": 49,
+  "y": 128,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "archer_tower_lv10": {
+  "w": 102,
+  "h": 159,
+  "x": 51,
+  "y": 133,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "archer_tower_lv10_attack": {
+  "w": 102,
+  "h": 159,
+  "x": 51,
+  "y": 133,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "fire_tower_lv1": {
+  "w": 68,
+  "h": 136,
+  "x": 35,
+  "y": 119,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "fire_tower_lv1_attack": {
+  "w": 68,
+  "h": 136,
+  "x": 35,
+  "y": 119,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "fire_tower_lv2": {
+  "w": 73,
+  "h": 144,
+  "x": 38,
+  "y": 126,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "fire_tower_lv2_attack": {
+  "w": 73,
+  "h": 144,
+  "x": 38,
+  "y": 126,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "fire_tower_lv3": {
+  "w": 76,
+  "h": 153,
+  "x": 39,
+  "y": 134,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "fire_tower_lv3_attack": {
+  "w": 76,
+  "h": 153,
+  "x": 39,
+  "y": 134,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "fire_tower_lv4": {
+  "w": 80,
+  "h": 162,
+  "x": 41,
+  "y": 142,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "fire_tower_lv4_attack": {
+  "w": 80,
+  "h": 162,
+  "x": 41,
+  "y": 142,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "fire_tower_lv5": {
+  "w": 84,
+  "h": 170,
+  "x": 43,
+  "y": 149,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "fire_tower_lv5_attack": {
+  "w": 84,
+  "h": 170,
+  "x": 43,
+  "y": 149,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "cannon_tower_lv6": {
+  "w": 89,
+  "h": 138,
+  "x": 43,
+  "y": 116,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "cannon_tower_lv6_attack": {
+  "w": 89,
+  "h": 138,
+  "x": 43,
+  "y": 116,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "cannon_tower_lv7": {
+  "w": 100,
+  "h": 145,
+  "x": 45,
+  "y": 122,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "cannon_tower_lv7_attack": {
+  "w": 100,
+  "h": 145,
+  "x": 45,
+  "y": 122,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "cannon_tower_lv8": {
+  "w": 103,
+  "h": 151,
+  "x": 47,
+  "y": 127,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "cannon_tower_lv8_attack": {
+  "w": 103,
+  "h": 151,
+  "x": 47,
+  "y": 127,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "cannon_tower_lv9": {
+  "w": 107,
+  "h": 158,
+  "x": 49,
+  "y": 133,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "cannon_tower_lv9_attack": {
+  "w": 107,
+  "h": 158,
+  "x": 49,
+  "y": 133,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "cannon_tower_lv10": {
+  "w": 111,
+  "h": 164,
+  "x": 51,
+  "y": 138,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "cannon_tower_lv10_attack": {
+  "w": 111,
+  "h": 164,
+  "x": 51,
+  "y": 138,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "ruin": {
+  "w": 64,
+  "h": 73,
+  "x": 34,
+  "y": 53,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "novo_ponte": {
+  "w": 82,
+  "h": 50,
+  "x": 41,
+  "y": 29,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "novo_ovelha": {
+  "w": 25,
+  "h": 21,
+  "x": 11,
+  "y": 17,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "novo_galinha": {
+  "w": 15,
+  "h": 14,
+  "x": 7,
+  "y": 12,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "novo_pato": {
+  "w": 17,
+  "h": 13,
+  "x": 8,
+  "y": 10,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "frost_tower_lv1": {
+  "w": 69,
+  "h": 108,
+  "x": 35,
+  "y": 91,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "frost_tower_lv1_attack": {
+  "w": 69,
+  "h": 108,
+  "x": 35,
+  "y": 91,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "frost_tower_lv2": {
+  "w": 71,
+  "h": 116,
+  "x": 36,
+  "y": 98,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "frost_tower_lv2_attack": {
+  "w": 71,
+  "h": 116,
+  "x": 36,
+  "y": 98,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "frost_tower_lv3": {
+  "w": 75,
+  "h": 123,
+  "x": 38,
+  "y": 104,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "frost_tower_lv3_attack": {
+  "w": 75,
+  "h": 123,
+  "x": 38,
+  "y": 104,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "frost_tower_lv4": {
+  "w": 78,
+  "h": 131,
+  "x": 39,
+  "y": 111,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "frost_tower_lv4_attack": {
+  "w": 78,
+  "h": 131,
+  "x": 39,
+  "y": 111,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "frost_tower_lv5": {
+  "w": 85,
+  "h": 138,
+  "x": 43,
+  "y": 117,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "frost_tower_lv5_attack": {
+  "w": 85,
+  "h": 138,
+  "x": 43,
+  "y": 117,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "quarry_0": {
+  "w": 82,
+  "h": 68,
+  "x": 45,
+  "y": 50,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "warehouse_0": {
+  "w": 84,
+  "h": 86,
+  "x": 44,
+  "y": 63,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "market_0": {
+  "w": 80,
+  "h": 79,
+  "x": 40,
+  "y": 53,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "tavern_0": {
+  "w": 83,
+  "h": 131,
+  "x": 43,
+  "y": 109,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "temple_0": {
+  "w": 86,
+  "h": 82,
+  "x": 43,
+  "y": 60,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "archer_tower_lv1": {
+  "w": 66,
+  "h": 112,
+  "x": 33,
+  "y": 95,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "archer_tower_lv1_attack": {
+  "w": 66,
+  "h": 112,
+  "x": 33,
+  "y": 95,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "archer_tower_lv2": {
+  "w": 70,
+  "h": 118,
+  "x": 35,
+  "y": 100,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "archer_tower_lv2_attack": {
+  "w": 70,
+  "h": 118,
+  "x": 35,
+  "y": 100,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "archer_tower_lv3": {
+  "w": 74,
+  "h": 124,
+  "x": 37,
+  "y": 105,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "archer_tower_lv3_attack": {
+  "w": 74,
+  "h": 124,
+  "x": 37,
+  "y": 105,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "archer_tower_lv4": {
+  "w": 78,
+  "h": 130,
+  "x": 39,
+  "y": 110,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "archer_tower_lv4_attack": {
+  "w": 78,
+  "h": 130,
+  "x": 39,
+  "y": 110,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "archer_tower_lv5": {
+  "w": 82,
+  "h": 136,
+  "x": 41,
+  "y": 115,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "archer_tower_lv5_attack": {
+  "w": 82,
+  "h": 136,
+  "x": 41,
+  "y": 115,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "wall_2": {
+  "w": 51,
+  "h": 90,
+  "x": 26,
+  "y": 76,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "gate_2": {
+  "w": 51,
+  "h": 69,
+  "x": 26,
+  "y": 56,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "site_1": {
+  "w": 46,
+  "h": 48,
+  "x": 23,
+  "y": 35,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "site_2": {
+  "w": 88,
+  "h": 77,
+  "x": 44,
+  "y": 53,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "site_3": {
+  "w": 130,
+  "h": 102,
+  "x": 65,
+  "y": 67,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "house_b_2": {
+  "w": 84,
+  "h": 137,
+  "x": 42,
+  "y": 115,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "farm_2": {
+  "w": 138,
+  "h": 117,
+  "x": 69,
+  "y": 79,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "sawmill_2": {
+  "w": 82,
+  "h": 116,
+  "x": 39,
+  "y": 92,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "quarry_2": {
+  "w": 82,
+  "h": 68,
+  "x": 45,
+  "y": 50,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "warehouse_2": {
+  "w": 84,
+  "h": 121,
+  "x": 44,
+  "y": 98,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "rail_z": {
+  "w": 42,
+  "h": 36,
+  "x": 21,
+  "y": 26,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "cart": {
+  "w": 49,
+  "h": 39,
+  "x": 25,
+  "y": 28,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "tent": {
+  "w": 54,
+  "h": 55,
+  "x": 29,
+  "y": 41,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "pillar": {
+  "w": 28,
+  "h": 49,
+  "x": 14,
+  "y": 41,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "statue": {
+  "w": 36,
+  "h": 46,
+  "x": 18,
+  "y": 37,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "crystal": {
+  "w": 59,
+  "h": 86,
+  "x": 28,
+  "y": 74,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "cliff_grass_1": {
+  "w": 48,
+  "h": 50,
+  "x": 24,
+  "y": 38,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "cliff_rock_1": {
+  "w": 48,
+  "h": 50,
+  "x": 24,
+  "y": 38,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "cliff_sand_1": {
+  "w": 48,
+  "h": 50,
+  "x": 24,
+  "y": 38,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "cliff_snow_1": {
+  "w": 48,
+  "h": 50,
+  "x": 24,
+  "y": 38,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "lamp": {
+  "w": 29,
+  "h": 40,
+  "x": 9,
+  "y": 36,
+  "frames": 24,
+  "cols": 6,
+  "lit": true
+ },
+ "palm": {
+  "w": 51,
+  "h": 57,
+  "x": 17,
+  "y": 51,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "dead_0": {
+  "w": 54,
+  "h": 62,
+  "x": 27,
+  "y": 57,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "dead_1": {
+  "w": 49,
+  "h": 51,
+  "x": 25,
+  "y": 45,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "shrub": {
+  "w": 37,
+  "h": 33,
+  "x": 18,
+  "y": 24,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "fern": {
+  "w": 32,
+  "h": 25,
+  "x": 16,
+  "y": 20,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "flowers": {
+  "w": 26,
+  "h": 22,
+  "x": 13,
+  "y": 18,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "berry": {
+  "w": 43,
+  "h": 30,
+  "x": 22,
+  "y": 22,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "mushroom": {
+  "w": 41,
+  "h": 32,
+  "x": 21,
+  "y": 24,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "cactus": {
+  "w": 32,
+  "h": 41,
+  "x": 13,
+  "y": 35,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "oak_0": {
+  "w": 56,
+  "h": 61,
+  "x": 29,
+  "y": 55,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "oak_1": {
+  "w": 69,
+  "h": 75,
+  "x": 35,
+  "y": 68,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "oak_2": {
+  "w": 99,
+  "h": 90,
+  "x": 50,
+  "y": 81,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "pine_0": {
+  "w": 49,
+  "h": 70,
+  "x": 25,
+  "y": 63,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "pine_1": {
+  "w": 58,
+  "h": 89,
+  "x": 28,
+  "y": 81,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "snowpine_0": {
+  "w": 51,
+  "h": 76,
+  "x": 24,
+  "y": 66,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "snowpine_1": {
+  "w": 61,
+  "h": 93,
+  "x": 31,
+  "y": 82,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "apple": {
+  "w": 66,
+  "h": 70,
+  "x": 33,
+  "y": 63,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "dark_0": {
+  "w": 72,
+  "h": 76,
+  "x": 35,
+  "y": 69,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "dark_1": {
+  "w": 70,
+  "h": 72,
+  "x": 35,
+  "y": 65,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ }
+}

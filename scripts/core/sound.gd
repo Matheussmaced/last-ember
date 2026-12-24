@@ -11,18 +11,23 @@ const MIX := {
 }
 const AMBIENT := {MapGenerator.T.FOREST: "amb_forest", MapGenerator.T.SNOW: "amb_snow", MapGenerator.T.SAND: "amb_desert", MapGenerator.T.MARSH: "amb_marsh", MapGenerator.T.ASH: "amb_ash"}
 const VOICES := 24
-const REST := 22.0 ## silêncio entre as músicas do dia, só com o ambiente
+const REST := 4.0 ## pausa curta entre as músicas do dia (só o ambiente), para as trilhas se revezarem
 
 var world: World
+var guard: Guardiao ## partida do modo Guardião da Brasa, quando aberta
 var streams: Dictionary = {}
 var voices: Array[AudioStreamPlayer] = []
 var last: Dictionary = {}
 var counts: Dictionary = {} ## quantas vezes cada som tocou (testes)
 var music := {}
+## Trilhas de dia em rodízio (1 e 2 originais; 3 e 4 no clima folk sombrio).
+const DAY_TRACKS := 4
 var ambient := {}
 var theme := ""
 var rest := 0.0
 var day_track := 0
+var day_order: Array = [] ## ordem embaralhada das trilhas do dia
+var nights_heard := 0 ## conta as noites, para revezar as trilhas da noite e do chefe
 var poll := 0.0
 
 func _ready() -> void:
@@ -111,6 +116,9 @@ func play(id: String, bus := "Efeitos", extra_db := 0.0) -> void:
 
 ## Som num ponto do mundo: só se ouve perto da tela; o lado acompanha a posição.
 func at(id: String, p: Vector2) -> void:
+	if guard:
+		play(id)
+		return
 	if world == null or not world.on_screen(p):
 		return
 	var off := (p - world.view.get_center()) / (world.view.size / 2.0)
@@ -129,10 +137,20 @@ func _process(delta: float) -> void:
 func _direct() -> void:
 	var want := "menu"
 	var air := ""
-	if world:
+	if guard:
+		want = "day"
+		if not guard.foes.is_empty() or not guard.queue.is_empty():
+			want = "boss" if guard.foes.any(func(f): return f.e.data.boss) else "night"
+		air = AMBIENT.get(guard.map_def.tile, "amb_field")
+	elif world:
 		want = "day"
 		if world.is_night:
 			want = "boss" if world.enemies.active.any(func(e): return e.data.boss and e.camp < 0) else "night"
+			# noites alternam entre as duas trilhas; chefes também
+			if want == "night" and nights_heard % 2 == 1:
+				want = "night_2"
+			elif want == "boss" and nights_heard % 2 == 1:
+				want = "boss_2"
 			# depois que o chefe cai, o tema dele continua até o amanhecer só se restar outro
 		var c := Vector2i(Iso.to_grid(world.cam_pos))
 		var tile: int = world.map.region_tile(world.map.region_map[c.y * MapGenerator.SIZE + c.x]) if MapGenerator.inside(c) else MapGenerator.T.GRASS
@@ -140,8 +158,10 @@ func _direct() -> void:
 		if world.darkness() > 0.6 and air in ["amb_field", "amb_forest"]:
 			air = "amb_night"
 	if want != theme:
-		if want == "boss":
+		if want.begins_with("boss"):
 			play("roar")
+		if want == "day" and theme.begins_with("night") or want == "day" and theme.begins_with("boss"):
+			nights_heard += 1
 		theme = want
 		if want == "day":
 			rest = maxf(rest, 3.0)
@@ -152,7 +172,13 @@ func _direct() -> void:
 			rest = maxf(rest, REST if music.id.begins_with("music_day") else 3.0)
 			_switch(music, "")
 		if rest <= 0.0:
-			day_track = day_track % 2 + 1
+			if day_order.is_empty():
+				for i in DAY_TRACKS:
+					day_order.append(i + 1)
+				day_order.shuffle()
+				if day_order[0] == day_track and DAY_TRACKS > 1:
+					day_order.push_back(day_order.pop_front())
+			day_track = day_order.pop_front()
 			_switch(music, "music_day_%d" % day_track)
 	_switch(ambient, air)
 

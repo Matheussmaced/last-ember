@@ -1,13 +1,18 @@
 {
+	"ancient_ent": {
+		"frames": 1,
+		"h": 113,
+		"w": 87
+	},
 	"arqueiro": {
 		"frames": 9.0,
 		"h": 48.0,
 		"w": 60.0
 	},
 	"arqueiro_civil": {
-		"frames": 9,
-		"h": 48,
-		"w": 60
+		"frames": 9.0,
+		"h": 48.0,
+		"w": 60.0
 	},
 	"assassino": {
 		"frames": 9.0,
@@ -15,9 +20,9 @@
 		"w": 60.0
 	},
 	"aventureiro": {
-		"frames": 9,
-		"h": 48,
-		"w": 60
+		"frames": 9.0,
+		"h": 48.0,
+		"w": 60.0
 	},
 	"barbarian": {
 		"frames": 4.0,
@@ -35,19 +40,19 @@
 		"w": 127.0
 	},
 	"cacador": {
-		"frames": 9,
-		"h": 48,
-		"w": 60
+		"frames": 9.0,
+		"h": 48.0,
+		"w": 60.0
 	},
 	"campones": {
-		"frames": 9,
-		"h": 48,
-		"w": 60
+		"frames": 9.0,
+		"h": 48.0,
+		"w": 60.0
 	},
 	"construtor": {
-		"frames": 9,
-		"h": 48,
-		"w": 60
+		"frames": 9.0,
+		"h": 48.0,
+		"w": 60.0
 	},
 	"dark_archer": {
 		"frames": 5.0,
@@ -74,6 +79,11 @@
 		"h": 114.0,
 		"w": 175.0
 	},
+	"frost_titan": {
+		"frames": 1,
+		"h": 122,
+		"w": 102
+	},
 	"goblin": {
 		"frames": 6.0,
 		"h": 42.0,
@@ -94,10 +104,20 @@
 		"h": 48.0,
 		"w": 60.0
 	},
+	"hydra": {
+		"frames": 1,
+		"h": 109,
+		"w": 129
+	},
+	"infernal_minotaur": {
+		"frames": 1,
+		"h": 95,
+		"w": 82
+	},
 	"lenhador": {
-		"frames": 9,
-		"h": 48,
-		"w": 60
+		"frames": 9.0,
+		"h": 48.0,
+		"w": 60.0
 	},
 	"lich": {
 		"frames": 1.0,
@@ -110,9 +130,9 @@
 		"w": 60.0
 	},
 	"minerador": {
-		"frames": 9,
-		"h": 48,
-		"w": 60
+		"frames": 9.0,
+		"h": 48.0,
+		"w": 60.0
 	},
 	"orc": {
 		"frames": 4.0,
@@ -120,9 +140,9 @@
 		"w": 69.0
 	},
 	"padrao": {
-		"frames": 9,
-		"h": 48,
-		"w": 60
+		"frames": 9.0,
+		"h": 48.0,
+		"w": 60.0
 	},
 	"sacerdote": {
 		"frames": 9.0,
@@ -139,6 +159,11 @@
 		"h": 37.0,
 		"w": 46.0
 	},
+	"slime_king": {
+		"frames": 1,
+		"h": 118,
+		"w": 115
+	},
 	"spectral": {
 		"frames": 6.0,
 		"h": 49.0,
@@ -148,6 +173,11 @@
 		"frames": 4.0,
 		"h": 50.0,
 		"w": 77.0
+	},
+	"spider_queen": {
+		"frames": 1,
+		"h": 91,
+		"w": 94
 	},
 	"wolf": {
 		"frames": 4.0,

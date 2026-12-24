@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1_lbcfw"]
+
+[resource]
+script = ExtResource("1_lbcfw")
+id = "frost_titan"
+display_name = "Titã de Gelo"
+hp = 3200.0
+speed = 0.6
+damage = 65.0
+attack_interval = 2.2
+attack_range = 1.6
+armor = 8.0
+magic_resist = 0.3
+behavior = "siege"
+area_radius = 2.4
+cost = 90
+xp = 700
+gold = 250
+min_wave = 25
+boss = true

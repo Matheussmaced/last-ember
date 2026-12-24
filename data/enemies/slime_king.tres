@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1_lbcfw"]
+
+[resource]
+script = ExtResource("1_lbcfw")
+id = "slime_king"
+display_name = "Rei Slime"
+hp = 1900.0
+speed = 0.9
+damage = 42.0
+attack_interval = 1.6
+attack_range = 1.4
+magic_resist = 0.2
+area_radius = 2.0
+cost = 60
+xp = 420
+gold = 150
+min_wave = 25
+boss = true

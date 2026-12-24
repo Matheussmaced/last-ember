@@ -30,6 +30,7 @@ func _ready() -> void:
 	Events.message.connect(toast)
 	Events.upgraded.connect(_on_upgraded)
 	Events.night_ended.connect(_on_night_ended)
+	Events.demo_finished.connect(func(): open("demo_end"))
 	Events.night_started.connect(_on_night_started)
 	for s in [Events.stock_changed, Events.inventory_changed, Events.talents_changed, Events.buildings_changed, Events.gear_changed]:
 		s.connect(_refresh_window)
@@ -84,7 +85,7 @@ func open(name: String) -> void:
 	window = Panels.create(self, name)
 	root.add_child(window)
 	root.move_child(toasts, -1)
-	if world:
+	if world and not Versus.active: # no 1v1 o tempo não para para ninguém
 		get_tree().paused = true
 
 func toggle(name: String) -> void:
@@ -113,6 +114,9 @@ func _reopen(name: String) -> void:
 		open(name)
 
 func _on_upgraded(b: Building, changes: PackedStringArray) -> void:
+	if Versus.active:
+		toast("%s agora é nível %d!" % [b.data.display_name, b.level])
+		return
 	Panels.upgrade = {"name": b.village.name if b.data.id == "town_hall" else b.data.display_name, "level": b.level, "sprite": b.sprite_id(), "changes": changes}
 	open("upgrade")
 
@@ -120,8 +124,10 @@ func _on_night_started(wave: int) -> void:
 	toast("Anoiteceu! Onda %d: defenda suas vilas!" % wave)
 
 func _on_night_ended(report: Dictionary) -> void:
+	if Versus.active:
+		return
 	Panels.last_report = report
-	open("results")
+	open("demo_end" if report.victory and Game.demo_over() else "results")
 
 func to_world(p: Vector2) -> Vector2:
 	return world.get_canvas_transform().affine_inverse() * p
@@ -132,6 +138,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		Game.save_settings()
 		return
 	if world == null:
+		return
+	if Versus.watching():
+		if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_ESCAPE:
+			toggle("pause")
+		elif window == null:
+			Versus.handle_input(event)
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		_key(event)
@@ -163,7 +175,11 @@ func _key(event: InputEventKey) -> void:
 	else:
 		match code:
 			KEY_N:
-				if not world.is_night: open("prepare")
+				if not world.is_night:
+					if Versus.active:
+						Versus.press_ready()
+					else:
+						open("prepare")
 			KEY_E: world.interact()
 			KEY_X: _say(world.actions.sit())
 			KEY_G: _say(world.actions.camp())
@@ -171,6 +187,7 @@ func _key(event: InputEventKey) -> void:
 			KEY_R: use_skill()
 			KEY_Y: toggle_ride()
 			KEY_P: toggle_routes()
+			KEY_U: hud.toggle_all_folds()
 			KEY_TAB:
 				if event.shift_pressed: hud.hero_bar.attack()
 				else: hud.hero_bar.select_all()

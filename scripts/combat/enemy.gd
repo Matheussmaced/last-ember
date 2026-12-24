@@ -35,6 +35,28 @@ var gait := 0.0
 var squeeze := false ## atravessando uma obra por falta de caminho
 var lean := 0.0
 var last_pos := Vector2.INF
+## Contra uma presa que não perde vida (curada, inalcançável), o monstro desiste e volta para as construções.
+var stuck_t := 0.0
+var stuck_hp := 0.0
+var shun_t := 0.0
+## Folhas animadas do pacote "mundo vivo": andar (e, nos chefes, golpe). Vazio = desenho antigo.
+var walk_sheet := ""
+var attack_sheet := ""
+var step_len := 29.0
+var walk_k := 0.0
+## Elite "Marcado pela Brasa" (0.8): mais vida, contorno dourado e loot melhor.
+var elite := false
+const ELITE_HP := 3.5
+const ELITE_TINT := Color(1.35, 1.08, 0.55)
+
+func make_elite() -> void:
+	elite = true
+	hp_max *= ELITE_HP
+	hp = hp_max
+	sprite.self_modulate = ELITE_TINT
+	queue_redraw()
+var play_t := -1.0
+static var _pick := 0
 
 func _init() -> void:
 	sprite = Sprite2D.new()
@@ -42,6 +64,9 @@ func _init() -> void:
 
 func spawn(d: EnemyData, at: Vector2, hp_mult := 1.0, dmg_mult := 1.0, speed_mult := 1.0, extra_armor := 0.0, is_small := false) -> void:
 	data = d
+	elite = false
+	if sprite:
+		sprite.self_modulate = Color.WHITE
 	small = is_small
 	grid_pos = at
 	home = at
@@ -61,6 +86,8 @@ func spawn(d: EnemyData, at: Vector2, hp_mult := 1.0, dmg_mult := 1.0, speed_mul
 	cooldown = 0.0
 	strike = 0.0
 	think = randf() * 0.3
+	stuck_t = 0.0
+	shun_t = 0.0
 	prey = null
 	prey_building = null
 	anim = randf() * 5.0
@@ -81,6 +108,7 @@ func spawn(d: EnemyData, at: Vector2, hp_mult := 1.0, dmg_mult := 1.0, speed_mul
 	sprite.scale = Vector2.ONE * (0.65 if small else 1.0)
 	sprite.modulate = Color.WHITE
 	sprite.rotation = 0.0
+	_use_sheet(d)
 	position = Iso.to_screen(grid_pos)
 	visible = true
 	queue_redraw()
@@ -106,8 +134,10 @@ func take_damage(amount: float, type: String, pierce := false) -> bool:
 	if type == "magic":
 		final *= 1.0 - data.magic_resist
 	elif not pierce:
-		final = maxf(amount * 0.25, amount - armor)
+		final = maxf(amount * 0.25, amount - armor - Versus.armor_bonus(self))
 	hp -= final
+	if Versus.active:
+		Versus.damage_number(position + Vector2(0, -24 - height()), final, false)
 	sprite.modulate = Color(2.2, 1.3, 1.3)
 	queue_redraw()
 	return hp <= 0.0
@@ -118,6 +148,16 @@ func animate(delta: float) -> void:
 	anim += delta
 	strike = maxf(0.0, strike - delta)
 	sprite.flip_h = facing < 0.0
+	if walk_sheet != "":
+		if strike > 0.0 and attack_sheet != "" and play_t < 0.0 and strike > 0.25:
+			play_t = 10.0
+		_animate_sheet(delta)
+		var off2 := Vector2(0, -height() + (sin(anim * 4.0) * 4.0 if data.flying else 0.0))
+		if strike > 0.0 and attack_sheet == "":
+			off2.x += sin((1.0 - strike / 0.3) * PI) * 8.0 * facing * (1.0 if data.projectile == "" else -0.4)
+		sprite.position = off2.round()
+		sprite.rotation = 0.0
+		return
 	var off := Vector2(0, -height())
 	var rot := 0.0
 	if data.flying:
@@ -144,10 +184,13 @@ func _draw() -> void:
 	var wide := float(Db.sprites[data.id].w) * 0.24 * (0.65 if small else 1.0)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.45))
 	draw_circle(Vector2.ZERO, wide, Color(0.07, 0.05, 0.12, 0.35))
+	if elite:
+		draw_arc(Vector2.ZERO, wide + 3.0, 0, TAU, 28, Color(1.0, 0.75, 0.25, 0.85), 2.0)
 	draw_set_transform(Vector2.ZERO)
 	if hp < hp_max:
 		var w := 56.0 if data.boss else 24.0
-		var y := -float(Db.sprites[data.id].h) * sprite.scale.y - height() - 4.0
+		var top := float(Db.units_anim[walk_sheet].y) if walk_sheet != "" else float(Db.sprites[data.id].h)
+		var y := -top * sprite.scale.y - height() - 4.0
 		draw_rect(Rect2(-w / 2 - 1, y - 1, w + 2, 5), Color("1d1622"))
 		draw_rect(Rect2(-w / 2, y, w * clampf(hp / hp_max, 0.0, 1.0), 3), Color("e0483c"))
 
@@ -171,3 +214,57 @@ func _walk(delta: float) -> void:
 	m.set_shader_parameter("gait", gait)
 	m.set_shader_parameter("lean", lean)
 	m.set_shader_parameter("bob", bob)
+
+## Troca o desenho antigo pela folha animada, quando existe. Os monstros comuns sorteiam uma das duas variantes.
+func _use_sheet(d: EnemyData) -> void:
+	walk_sheet = ""
+	attack_sheet = ""
+	play_t = -1.0
+	# sorteio próprio, sem mexer no gerador do jogo (as noites dos testes são reprodutíveis)
+	_pick += 1
+	var id := "%s_%d_walk" % [d.id, (_pick * 7 + get_instance_id()) % 2 + 1]
+	if not Db.units_anim.has(id):
+		id = d.id + "_walk"
+	if not Db.units_anim.has(id):
+		sprite.centered = true
+		sprite.vframes = 1
+		return
+	walk_sheet = id
+	if Db.units_anim.has(d.id + "_attack"):
+		attack_sheet = d.id + "_attack"
+	step_len = 55.0 if d.id in ["black_knight", "dragon"] else (45.0 if d.boss else 29.0)
+	walk_k = float((_pick * 13) % 24)
+	sprite.material = null
+	_sheet_frame(walk_sheet, int(Db.units_anim[id].idle))
+
+func _sheet_frame(id: String, f: int) -> void:
+	var info: Dictionary = Db.units_anim[id]
+	var path := "anim/units/" + id
+	if sprite.texture != Db.tex(path):
+		sprite.texture = Db.tex(path)
+		sprite.hframes = 6
+		sprite.vframes = 4
+		sprite.centered = false
+	# virado, o Godot espelha dentro do mesmo retângulo: a âncora passa de x para w - x
+	sprite.offset = -Vector2(float(info.w) - float(info.x) if sprite.flip_h else float(info.x), info.y)
+	sprite.frame = f
+
+## Andar ligado à distância percorrida; o golpe do chefe usa a folha própria (o acerto fica no quadro 12).
+func _animate_sheet(delta: float) -> void:
+	var walked := 0.0 if last_pos == Vector2.INF else minf(position.distance_to(last_pos), 20.0)
+	last_pos = position
+	var k := (0.65 if small else 1.0) * 0.5
+	sprite.scale = Vector2(k, k)
+	if attack_sheet != "" and play_t >= 0.0:
+		play_t += delta * 19.0
+		if play_t < 24.0:
+			_sheet_frame(attack_sheet, int(play_t))
+			return
+		play_t = -1.0
+	if data.flying:
+		walk_k = fposmod(walk_k + delta * 12.0, 24.0)
+	elif moving:
+		walk_k = fposmod(walk_k + walked * 24.0 / step_len, 24.0)
+	else:
+		walk_k = float(Db.units_anim[walk_sheet].idle)
+	_sheet_frame(walk_sheet, int(walk_k))

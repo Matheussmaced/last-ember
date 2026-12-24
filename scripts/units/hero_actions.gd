@@ -283,6 +283,10 @@ func interact() -> void:
 	if i >= 0:
 		world.exploration.claim(i)
 		return
+	var s := world.shrines.nearby(h.grid_pos) if world.shrines else -1
+	if s >= 0:
+		world.shrines.use(s)
+		return
 	var u := talk_target()
 	if u:
 		talk(u)

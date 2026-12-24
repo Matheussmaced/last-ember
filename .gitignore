@@ -4,6 +4,14 @@
 
 # executavel exportado: passa de 100 MB, publique em Releases e nao no repositorio
 build/
+build_demo/
 
 # capturas e rascunhos locais
 capturas/
+
+# referencia do pacote mundo vivo (video e html grandes demais para o GitHub)
+art_src/mundo_vivo/referencia/*.mp4
+art_src/mundo_vivo/referencia/*.html
+
+# vídeo do trailer (gerado por tests/trailer.gd + tools/trailer)
+trailer/

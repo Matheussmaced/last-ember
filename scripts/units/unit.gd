@@ -82,6 +82,13 @@ var sprite: Sprite2D
 var tool: Sprite2D
 var load_icon: Sprite2D
 var steed: Sprite2D ## montaria do explorador
+## Folha de andar do pacote "mundo vivo" (só de frente; esquerda espelhada). Fica no lugar do corpo
+## articulado quando a unidade anda ou está parada de frente; costas, trabalho, golpe e montaria seguem o desenho atual.
+var walker: Sprite2D
+var walk_k := 0.0
+const WALK_SHEETS := {"campones": "villager_fazendeiro_walk", "padrao": "villager_campones_walk", "aventureiro": "villager_vaqueiro_walk",
+	"cacador": "villager_jardineiro_walk", "construtor": "villager_construtor_walk", "lenhador": "villager_artesao_walk",
+	"minerador": "villager_minerador_walk", "arqueiro_civil": "villager_explorador_walk"}
 var ride_phase := 0.0
 var steed_head: Sprite2D ## pescoço do cavalo por cima do cavaleiro, quando vem para a câmera
 var heading_k := 1 ## direção da montaria, de 0 (leste) em passos de 45°
@@ -111,6 +118,12 @@ func setup(d: UnitData, at: Vector2, v: Village, hero := false, champion := {}) 
 	post = at
 	sprite = Sprite2D.new()
 	add_child(sprite)
+	walker = Sprite2D.new()
+	walker.centered = false
+	walker.scale = Vector2(0.5, 0.5)
+	walker.visible = false
+	add_child(walker)
+	move_child(walker, sprite.get_index()) # atrás do corpo antigo, cujas ferramentas ficam por cima
 	load_icon = Sprite2D.new()
 	load_icon.visible = false
 	sprite.add_child(load_icon)
@@ -459,7 +472,12 @@ func animate(delta: float) -> void:
 	sprite.position = pos.round()
 	_hold(tool_id, arm, swing, side, up)
 	_ride(delta, heading if moving else Vector2.ZERO)
-	load_icon.visible = carry > 2.0 and not f.has("carry") and not working
+	# andando, parado, carregando, trabalhando ou pescando: corpo da folha nova inteiro (sempre na vista 3/4,
+	# também subindo a tela), só a ferramenta gira por cima
+	var plain: bool = strike <= 0.0 and not mounted() and ((arm.is_empty() and frame in [f.idle[0], f.back, f.get("carry", -1)]) or working or pose == "fish")
+	_walker(walked, plain, pos + Vector2(0.0, floorf(crouch * 0.6 + 0.5)))
+	_saddle(walked)
+	load_icon.visible = carry > 2.0 and (not f.has("carry") or walker.visible) and not working
 	if load_icon.visible:
 		load_icon.texture = Db.tex("icon_" + carry_kind)
 		load_icon.position = _spot(Db.rig(sheet, frame).x * Vector2.RIGHT + Vector2(10.0, Db.rig(sheet, frame).z - 1.0)).round()
@@ -473,6 +491,12 @@ var ghost_t := 0.0
 var turn_hold := 0.0
 
 func _leave_ghost() -> void:
+	if walker != null and walker.visible:
+		return # corpo antigo escondido: o rastro mostraria o desenho velho por cima da folha nova
+	if mounted():
+		if ghost != null:
+			ghost.visible = false
+		return # montado: o corpo fica na sela, e o rastro sairia no chão, escuro, embaixo do animal
 	if ghost == null:
 		ghost = Sprite2D.new()
 		add_child(ghost)
@@ -485,6 +509,7 @@ func _leave_ghost() -> void:
 	ghost.position = sprite.position
 	ghost.material = sprite.material.duplicate()
 	ghost.modulate = Color(1, 1, 1, 0.6)
+	ghost.self_modulate = sprite.self_modulate # corpo escondido (folha nova por cima) não deixa rastro visível
 	ghost.visible = true
 	ghost_t = GHOST
 
@@ -523,7 +548,14 @@ func _hold(id: String, arm: Dictionary, swing: float, side: float, up: bool) -> 
 
 func _draw() -> void:
 	draw_set_transform(Vector2(0, 0), 0.0, Vector2(1.0, 0.5))
-	draw_circle(Vector2.ZERO, 17.0 if mounted() else 11.0, Color(0.07, 0.05, 0.12, 0.35))
+	if saddle != null and saddle.visible:
+		# sombra colada aos cascos; no instante do galope no ar ela encolhe um pouco
+		var k := 0.9 if in_air() else 1.0
+		draw_set_transform(Vector2(0, -2), 0.0, Vector2(1.0, 9.0 / 22.0))
+		draw_circle(Vector2.ZERO, 22.0 * k, Color(0.07, 0.05, 0.12, 0.35))
+		draw_set_transform(Vector2(0, 0), 0.0, Vector2(1.0, 0.5))
+	else:
+		draw_circle(Vector2.ZERO, 11.0, Color(0.07, 0.05, 0.12, 0.35))
 	if not champ.is_empty() and not selected:
 		draw_arc(Vector2.ZERO, 14.0, 0, TAU, 26, Color(0.45, 0.75, 1.0, 0.8), 2.0)
 	if selected:
@@ -533,3 +565,128 @@ func _draw() -> void:
 	if alive and (selected or hp < m - 0.5):
 		draw_rect(Rect2(-13, -49, 26, 5), Color("1d1622"))
 		draw_rect(Rect2(-12, -48, 24.0 * clampf(hp / m, 0.0, 1.0), 3), Color("6ad84a") if hp > m * 0.35 else Color("e0483c"))
+
+func walk_sheet() -> String:
+	if sheet == "explorer":
+		return "explorer_%02d_walk" % ExplorerArt.index(Game.look)
+	return WALK_SHEETS.get(sheet, "")
+
+## Mostra a folha de andar no lugar do corpo articulado, com o passo ligado à distância andada.
+func _walker(walked: float, plain: bool, pos: Vector2) -> void:
+	var id := walk_sheet() if plain else ""
+	# parado: folha de respiração em laço, quando existe
+	var rest := not moving and id != "" and Db.units_anim.has(id.replace("_walk", "_idle"))
+	if rest:
+		id = id.replace("_walk", "_idle")
+	if id == "" or not Db.units_anim.has(id):
+		if walker.visible:
+			walker.visible = false
+			sprite.self_modulate.a = 1.0
+		return
+	var info: Dictionary = Db.units_anim[id]
+	var path := "anim/units/" + id
+	if walker.texture != Db.tex(path):
+		walker.texture = Db.tex(path)
+		walker.hframes = 6
+		walker.vframes = 4
+	if moving:
+		walk_k = fposmod(walk_k + minf(walked, 20.0) * 24.0 / 29.0, 24.0)
+		walker.frame = int(walk_k)
+	elif rest:
+		walker.frame = int(anim * 10.0) % 24
+	else:
+		walker.frame = int(info.get("idle", 0))
+	walker.flip_h = look_left # a folha olha para a direita; espelha em torno da origem
+	walker.offset = -Vector2(float(info.w) - float(info.x) if look_left else float(info.x), float(info.y))
+	walker.position = pos.round()
+	walker.modulate = sprite.modulate
+	walker.visible = true
+	sprite.self_modulate.a = 0.0
+
+## Montaria com as folhas novas: cavaleiro e animal desenhados juntos (cada aparência tem a sua), sempre na
+## vista 3/4 e só espelhada. Parado respira em laço; andando, o galope fica preso à distância.
+const MOUNT_SHEETS := ["donkey", "horse", "warhorse"]
+const MOUNT_STRIDE := 56.0 ## px andados por volta completa do galope (24 quadros)
+## Quadros do galope em que os quatro cascos estão no ar (a sombra encolhe um pouco).
+var MOUNT_AIR := {}
+var saddle: Sprite2D
+var saddle_k := 0.0
+
+func mount_sheet() -> String:
+	var kind: String = MOUNT_SHEETS[clampi(Game.mount - 1, 0, 2)]
+	return "explorer_%02d_on_%s_%s" % [ExplorerArt.index(Game.look), kind, "walk" if moving else "idle"]
+
+func _saddle(walked: float) -> void:
+	var on := steed != null and mounted()
+	if not on:
+		if saddle != null and saddle.visible:
+			saddle.visible = false
+			sprite.self_modulate.a = 1.0
+		return
+	if saddle == null:
+		saddle = Sprite2D.new()
+		saddle.centered = false
+		saddle.scale = Vector2(0.5, 0.5)
+		saddle.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		add_child(saddle)
+		move_child(saddle, sprite.get_index())
+	var id := mount_sheet()
+	if not Db.units_anim.has(id):
+		saddle.visible = false
+		return
+	var info: Dictionary = Db.units_anim[id]
+	var path := "anim/units/" + id
+	if saddle.texture != Db.tex(path):
+		saddle.texture = Db.tex(path)
+		saddle.hframes = int(info.get("cols", 6))
+		saddle.vframes = int(ceilf(float(info.get("frames", 24)) / float(saddle.hframes)))
+	saddle.flip_h = look_left # a folha olha para a direita; espelha em torno da origem
+	saddle.offset = -Vector2(float(info.w) - float(info.x) if look_left else float(info.x), float(info.y))
+	var was := saddle.frame
+	if moving:
+		saddle_k = fposmod(saddle_k + minf(walked, 20.0) * 24.0 / MOUNT_STRIDE, 24.0)
+		saddle.frame = int(saddle_k)
+	else:
+		saddle.frame = int(anim * 10.0) % 24
+	if saddle.frame != was:
+		queue_redraw() # a sombra acompanha o salto do galope
+	saddle.modulate = sprite.modulate
+	saddle.visible = true
+	steed.visible = false
+	steed_head.visible = false
+	sprite.self_modulate.a = 0.0
+
+## O galope tem um instante com os cascos no ar.
+func in_air() -> bool:
+	if saddle == null or not saddle.visible or not moving:
+		return false
+	var id := mount_sheet()
+	if not MOUNT_AIR.has(id):
+		MOUNT_AIR[id] = _air_frames(id)
+	return saddle.frame in MOUNT_AIR[id]
+
+## Quadros cujo pixel mais baixo fica claramente acima do chão.
+func _air_frames(id: String) -> Array:
+	var info: Dictionary = Db.units_anim[id]
+	var img: Image = Db.tex("anim/units/" + id).get_image()
+	var w := int(info.w)
+	var h := int(info.h)
+	var cols := int(info.get("cols", 6))
+	var out := []
+	for k in int(info.get("frames", 24)):
+		var ox := (k % cols) * w
+		var oy := (k / cols) * h
+		var low := 0
+		for y in range(h - 1, -1, -1):
+			var hit := false
+			for x in range(0, w, 2):
+				if img.get_pixel(ox + x, oy + y).a > 0.5:
+					hit = true
+					break
+			if hit:
+				low = y
+				break
+		if low < int(info.y) - 5:
+			out.append(k)
+	return out
+

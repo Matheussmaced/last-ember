@@ -52,6 +52,23 @@ Limites: o boneco do explorador e as pernas são desenhados por código, mais si
 as pernas de monstros continuam no sistema antigo; a rota mostra o ponto central de cada lado (os monstros nascem
 perto dele, com pequena variação); sem teste de longa duração para o equilíbrio das levas.
 
+## 0.7.0: mundo vivo
+
+Arte animada, biomas e ambientação do pacote "mundo vivo" (fonte em `art_src/mundo_vivo`, com guia e vídeo de referência). Regras, saves e o balanceamento do que já existia não mudaram.
+
+- Chão novo e cenário animado: construções, torres (nível 1 a 10), árvores, plantas, pedras e objetos em folhas de 24 quadros, com as janelas e fogueiras acesas também animadas à noite. Um relógio só anima tudo e só o que está na tela; cada árvore começa num quadro diferente para não balançarem juntas. Onde não há arte nova (penhascos altos, ícones), continua a atual. As miniaturas da interface usam o primeiro quadro.
+- Torres armam e disparam com a folha de ataque: começam meio segundo antes e a flecha sai no quadro do disparo, sem mudar o ritmo de tiro.
+- Monstros e chefes com as folhas novas: os 14 monstros sorteiam uma de duas variantes; os chefes têm folha própria de golpe. O passo acompanha a distância andada.
+- Moradores andam com as folhas novas (cada ofício com o seu). Trabalho, costas e montaria continuam com o desenho articulado e as ferramentas de antes. O explorador "Lenço azul" ganhou a folha de andar; as outras 17 aparências seguem iguais.
+- Cores do dia: amanhecer rosado, pôr do sol alaranjado e noite azul mais fechada.
+- Ambientação por bioma: neve caindo no gelo, brasas e névoa nas terras de cinza, névoa no pântano, folhas ao vento e borboletas de dia, vaga-lumes à noite, sombras de nuvem, pássaros de dia e morcegos à noite, peixes saltando.
+- Água mais funda longe da margem, com riscos de luz correndo.
+- Bichos na vila: ovelhas perto das fazendas, galinhas entre as casas e patos na água perto do Centro (só enfeite, fora do save).
+- Seis chefes novos a partir da onda 25: Rei Slime, Rainha Aranha, Ente Ancião, Hidra, Minotauro Infernal e Titã de Gelo. Ondas 5 a 20 têm os mesmos chefes de antes.
+- Correção: um monstro atirador que passa 20 s sem conseguir ferir o alvo (curado ou fora de alcance) desiste e vai para as construções; antes a noite podia não acabar.
+- Desempenho medido com vila cheia e horda: cerca de 155 quadros por segundo antes e 135 depois.
+- Pendente: o explorador montado (as folhas novas só mostram um ângulo e uma aparência) e cavalos soltos no pasto.
+
 ## 0.6.4
 
 - Hordas em bandos: os monstros não chegam mais um a um. Cada bando surge junto, do mesmo lado, com 6 inimigos na primeira noite (até 14 nas mais avançadas), e o próximo vem 3,5 s depois.
@@ -107,3 +124,60 @@ perto dele, com pequena variação); sem teste de longa duração para o equilí
 - O explorador foi redesenhado a partir da folha enviada pelo autor (art_src/explorador.webp): 18 aparências recortadas por tools/extract_explorer.gd, com costas geradas (rosto coberto pelo cabelo ou capuz, mochila no meio das costas). A criação do personagem escolhe a aparência por miniaturas.
 - Pernas: as pernas desenhadas por código foram removidas. Cada personagem usa as pernas do próprio desenho; no passo cada perna se move inteira (sobe e cruza para o meio do corpo), sem apagar linhas nem abrir fresta entre as pernas. Agachar desce o quadril; montado, as pernas abrem para os lados ou dobram de perfil.
 - Pendente: a folha não tem desenho de costas nem animação quadro a quadro utilizável (as cores mudam entre quadros), por isso o movimento continua vindo do corpo articulado.
+
+## 0.7.1: cursor, trilhas e demo
+
+Feito:
+- Cursor próprio em pixel art: seta de bronze e espada sobre inimigos (`tools/make_cursor.gd` gera `assets/ui/cursor*.png`).
+- Quatro trilhas novas no clima de folk medieval sombrio (sanfona de roda com bordão, rabeca, voz sem palavras, coro grave, kantele e adufe), compostas no `tools/generate_audio.gd`: `music_day_3`, `music_day_4`, `music_night_2` e `music_boss_2`. O dia roda as 4 trilhas; noites pares tocam a segunda trilha de noite; chefes alternam a cada 5 ondas.
+- Moradores trabalhando (cortando, minerando, martelando, plantando) e pescando agora usam a folha nova do corpo inteiro, com a ferramenta antiga por cima. Antes o corpo antigo aparecia recortado durante o golpe.
+- Versão demo: preset de exportação "Windows Demo" com o recurso `demo` (`Game.demo`). Limites: só o explorador "Lenço azul" (o guerreiro inicial fica; não recruta outros heróis), 7 noites, Centro até nível 2, construções até nível 3, só o burro. A tarefa "Chame um herói" é pulada sem recompensa. Save separado (`demo_save.json`). Tela final com o resumo da partida.
+- Suíte de testes `demo` (9 verificações) e `tools/test_export.sh` aceita `PRESET=`.
+
+Pendente:
+- A demo não tem limite de tempo real nem de biomas; os limites são os de cima.
+
+## 0.7.2: correções da auditoria
+
+- Demo: depois da última noite os moradores saem do abrigo (antes ficavam presos para sempre).
+- O corpo antigo não aparece mais borrado por cima da folha nova ao virar, trocar de tarefa ou de ofício.
+- Chefes não pulam para o lado ao virar para a esquerda (a âncora é espelhada junto com o desenho).
+- Barra de vida dos monstros com folhas novas volta a ficar acima da cabeça.
+- Demo mantém o guerreiro inicial: sem ele a primeira noite é perdida (testado: 29% de integridade e o Centro cai). Recrutar outros heróis continua travado.
+- Suítes novas: `auditoria` e `demo_noite`.
+
+## 0.7.3: montaria nova
+
+- Explorador montado com as folhas do pacote: burro, cavalo e corcel galopando de lado, passo ligado à distância.
+- A aparência "Lenço azul" usa a folha do cavaleiro inteiro (igual à referência). As outras 17 sentam o corpo de sempre sobre o animal novo.
+- O rastro de troca de quadro não mostra mais o corpo escondido.
+- Suíte nova `montaria` (19 verificações). Propostas de retenção em `docs/PROPOSTAS_RETENCAO.md`.
+
+Pendente: folha do cavaleiro inteiro para as outras 17 aparências; a folha montada só tem a vista de lado.
+
+## 0.7.4: HUD recolhível
+
+- Botão "-" no menu (vira só ícones), no relógio (esconde os botões de pausa, velocidade, rota e sino), na tarefa (fica só o título e a contagem) e no minimapa. U recolhe ou abre todos. O estado fica salvo nas configurações (`hud_folded`).
+
+## 0.8.0: retenção, rebalanceamento e o enredo da Brasa
+
+Rebalanceamento:
+- XP do explorador e dos heróis: igual até o nível 3, depois sobe mais devagar, até 60% mais lento no nível 10 (`PlayerStats.slow`).
+- Equipamento: chance de queda dos monstros caiu de 3,5% para 1,8%. Tabela nova: Comum ~84%, Raro 13%, Épico 3%, Lendário 0,4% na onda 1, até 2,5x as chances altas na onda 60 (antes chegava a 25% de lendário na noite 30). Garantia: Épico depois de 60 peças sem Épico. Chefe garante pelo menos Raro. Peça do amanhecer só a cada duas noites e nas de chefe.
+
+Ganchos:
+- Fim de noite com "Amanhã": presságio e frentes da próxima noite, chefe que vem e a meta atual. Contador "Chefe em N noites" no relógio.
+- Derrota em degraus: perde 15%, depois 10%, depois 5% do estoque. Da 2ª derrota seguida em diante, a Bênção do Templo (opcional na tela da próxima noite): monstros com 15% menos vida, recompensa pela metade.
+- Limite de 6 minutos por noite: depois disso, com todas as levas soltas, o sol nasce e os monstros que restam fogem.
+- Elites "Marcado pela Brasa": 1 em 60 monstros da noite 3 em diante, contorno dourado, 3,5x de vida, anel de moedas e peça de pelo menos Raro.
+- Noites-surpresa (1 em 5 noites comuns da 4 em diante, pela semente do mundo): Noite Calma, Lua Vermelha (um lado só, recompensa em dobro), Chuva de Brasas (equipamento 3x), Eclipse (da noite 20).
+- Tarefas em 4 capítulos (33 no total) e marcos a cada 5 noites até a 100, mais elites, chefes, santuários e nível 20. A janela de marcos mostra os 14 mais próximos.
+
+Enredo "A Última Brasa":
+- Seis santuários apagados (Floresta Antiga, Montanhas de Ferro, Pântano Sombrio, Dunas Rubras, Picos Gelados, Terras Profanas). E desperta os guardiões; sem eles, E acende. Cada um dá um bônus permanente (coleta, vida das construções, dano das torres, recompensa, muralhas, crítico dos heróis). Aparecem no minimapa e na janela do mapa.
+- Dez sonhos da Brasa, um a cada 5 noites vencidas, contam a história.
+- Final: com os seis acesos e a noite 50 vencida, a Brasa chega ao Farol. O jogo continua depois.
+
+Demo: as tarefas param no fim do capítulo I.
+
+Pendente: arte própria para os santuários (hoje usam a coluna antiga, maior e com uma fogueira em cima quando acesos); Farol como lugar no mapa; afixos extras no equipamento; bestiário; mascate errante.

@@ -48,6 +48,14 @@ var tip_text: Label
 var tip_timer := 45.0
 var tip_index := 0
 var tip_closed := false
+var clock_controls: Control
+var boss_label: Label
+var boss_wave := -1
+var task_body: Control
+var task_mini: Label
+var mini_map: Control
+var menu_bar: Control
+var menu_buttons: Array = [] ## [botão, tecla, texto, (selo)]
 const TIPS := [
 	"Use o botão Construir para expandir a vila.",
 	"Cada casa abriga mais moradores a cada nível, até 4.",
@@ -69,7 +77,10 @@ func _ready() -> void:
 	_clock_corner()
 	_buttons()
 	var map := Minimap.new(ui.world, Vector2(128, 64))
-	map_panel = _panel(map, Vector2(6, 6))
+	mini_map = map
+	var map_fold := _fold_button("map", "Recolher o minimapa")
+	map_fold.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	map_panel = _panel(UI.row([map, map_fold], 3), Vector2(6, 6))
 	_place(map_panel, Control.PRESET_BOTTOM_RIGHT)
 	hint = UI.label("")
 	hint_box = PanelContainer.new()
@@ -81,6 +92,7 @@ func _ready() -> void:
 	_place(selection, Control.PRESET_CENTER_BOTTOM)
 	selection.visible = false
 	Events.selection_changed.connect(func(): selection_key = "")
+	_apply_folds()
 
 func _panel(child: Control, pad := Vector2(9, 6), style := "panel") -> PanelContainer:
 	var p := PanelContainer.new()
@@ -167,8 +179,10 @@ func _clock_corner() -> void:
 	speed_label = _corner(speed_button, "x1")
 	night_button = UI.round_button("ui/i_bell", "Ver a próxima onda e anoitecer (N)", func(): ui.open("prepare"))
 	var route_button := UI.round_button("ui/i_map", "Rota dos monstros: mostra por onde vêm esta noite (P)", func(): ui.toggle_routes())
-	var top := UI.row([clock_icon, UI.column([UI.row([clock, clock_time], 6), day_bar], 1)], 5)
+	boss_label = UI.label("", UITheme.DIM)
+	var top := UI.row([clock_icon, UI.column([UI.row([clock, clock_time], 6), day_bar, boss_label], 1), _fold_button("clock", "Recolher os botões do relógio")], 5)
 	var controls := UI.row([pause_button, speed_button, route_button, night_button], 3)
+	clock_controls = controls
 	controls.alignment = BoxContainer.ALIGNMENT_END
 	clock_panel = _panel(UI.column([top, controls], 3), Vector2(9, 6))
 	_place(clock_panel, Control.PRESET_TOP_RIGHT)
@@ -197,6 +211,9 @@ func _buttons() -> void:
 	hero_bar = HeroBar.new(ui)
 	add_child(hero_bar)
 	var bar := UI.column([], 2)
+	var menu_fold := _fold_button("menu", "Recolher o menu (só ícones)")
+	menu_fold.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	bar.add_child(menu_fold)
 	for a in [["build", "Construir", "B", "build"], ["village", "Vilas", "V", "village"], ["heroes", "Heróis", "K", "heroes"], ["bag", "Mochila", "I", "inventory"],
 			["hero", "Explorador", "C", "character"], ["talents", "Talentos", "T", "talents"], ["horse", "Montaria", "J", "stable"], ["map", "Mapa", "M", "map"], ["menu", "Menu", "Esc", "pause"]]:
 		var target: String = a[3]
@@ -219,6 +236,7 @@ func _buttons() -> void:
 		key.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		key.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(key)
+		menu_buttons.append([b, key, a[1]])
 		bar.add_child(b)
 		var badge_id: String = {"heroes": "people"}.get(a[0], a[0])
 		if badge_id in ["hero", "talents", "village", "people"]:
@@ -230,11 +248,13 @@ func _buttons() -> void:
 			box.content_margin_right = 3
 			dot.add_theme_stylebox_override("normal", box)
 			dot.position = Vector2(90, -3)
+			menu_buttons[-1].append(dot)
 			dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			b.add_child(dot)
 			badges[badge_id] = dot
 	add_child(bar)
 	bar.position = Vector2(5, 66)
+	menu_bar = bar
 	idle_button = UI.round_button("ui/i_idle", "Moradores parados: ir até o próximo (Z)", func(): ui.next_idle())
 	idle_label = _corner(idle_button, "")
 	add_child(idle_button)
@@ -248,9 +268,11 @@ func _task_panel() -> void:
 	task_how = UI.para("", 118, UITheme.DIM)
 	task_bar = UI.bar(118, "gold")
 	task_count = UI.label("", UITheme.GOLD)
-	var head := UI.row([UI.icon("ui/i_task", 16), UI.label("Tarefa", UITheme.GOLD)], 4)
+	task_mini = UI.label("", UITheme.GOLD)
+	var head := UI.row([UI.icon("ui/i_task", 16), UI.label("Tarefa", UITheme.GOLD), task_mini, _gap(), _fold_button("task", "Recolher a tarefa")], 4)
 	task_go = UI.button("Mostrar", func(): TaskGuide.act(ui, Game.tasks_done), true, "Leva você ao lugar certo")
-	var body := UI.column([head, task_title, task_how, UI.row([task_bar, task_count], 4), task_go], 2)
+	task_body = UI.column([task_title, task_how, UI.row([task_bar, task_count], 4), task_go], 2)
+	var body := UI.column([head, task_body], 2)
 	task_go.size_flags_horizontal = Control.SIZE_SHRINK_END
 	task_box = _panel(body, Vector2(8, 6))
 	add_child(task_box)
@@ -304,12 +326,21 @@ func _process(_delta: float) -> void:
 		day_bar.value = left
 	else:
 		clock.text = "Dia %d" % Game.day
-		day_bar.max_value = Game.settings.day_seconds
+		day_bar.max_value = Versus.day_len if Versus.active else Game.settings.day_seconds
 		day_bar.value = w.time_left
-	night_button.visible = not w.is_night
+	night_button.visible = not w.is_night and not Versus.active # no 1v1 quem decide é o botão "Pronto"
 	clock_time.text = "" if w.is_night else _clock_text(w)
 	pause_button.get_child(0).texture = Db.tex("ui/i_play" if w.speed == 0 else "ui/i_pause")
 	speed_label.text = "x%d" % maxi(1, w.speed if w.speed > 0 else last_speed)
+	if boss_wave != Game.wave:
+		boss_wave = Game.wave
+		var nb := WaveManager.next_boss(Game.wave)
+		if nb[1] != "":
+			boss_label.text = "Chefe esta noite!" if nb[0] == 0 else "Chefe em %d noite%s" % [nb[0], "" if nb[0] == 1 else "s"]
+			boss_label.tooltip_text = Db.enemies[nb[1]].display_name
+			boss_label.add_theme_color_override("font_color", UITheme.BAD if nb[0] == 0 else UITheme.DIM)
+			boss_label.mouse_filter = Control.MOUSE_FILTER_STOP
+		clock_panel.size = Vector2.ZERO
 	hero_bar.top = clock_panel.position.y + clock_panel.size.y + 4.0
 	clock.add_theme_color_override("font_color", UITheme.DIM if w.speed == 0 else UITheme.PARCH)
 	if w.speed == 0 and not w.is_night:
@@ -329,6 +360,8 @@ func _process(_delta: float) -> void:
 			task_bar.max_value = t[2]
 			task_bar.value = have
 			task_count.text = "%d/%d" % [have, t[2]]
+			task_mini.text = "%d/%d" % [have, t[2]]
+			task_box.tooltip_text = t[0]
 			task_box.size = Vector2.ZERO
 		var top := hero_bar.position.y + (hero_bar.size.y + 4.0 if hero_bar.visible else 0.0)
 		task_box.position = Vector2(size.x - task_box.size.x - 4.0, top)
@@ -386,6 +419,11 @@ func _process(_delta: float) -> void:
 	hint.text = text
 	hint_box.size.x = 0
 	hint_box.position = Vector2((size.x - hint_box.size.x) / 2.0, size.y - hint_box.size.y - (selection.size.y + 8 if selection.visible else 8))
+	if Versus.active and not selection.visible:
+		hint_box.position.y = size.y - hint_box.size.y - 160
+	if Versus.active and selection.visible: # no 1v1 as cartas ocupam o rodapé: o painel sobe
+		selection.position.y = size.y - selection.size.y - 150
+		hint_box.position.y = selection.position.y - hint_box.size.y - 6
 
 func _hint(w: World) -> String:
 	if w.build_id != "":
@@ -396,6 +434,9 @@ func _hint(w: World) -> String:
 	if poi >= 0:
 		var left := w.exploration.guards_left(poi)
 		return "%s: %s" % [w.map.pois[poi].name, "derrote %d guardiões" % left if left > 0 else "E para investigar"]
+	var shrine := w.shrines.nearby(w.units.hero.grid_pos) if w.shrines else -1
+	if shrine >= 0:
+		return w.shrines.hint(shrine)
 	return w.actions.hint()
 
 func _draw() -> void:
@@ -409,6 +450,8 @@ func _refresh_selection() -> void:
 	var b := w.selected if is_instance_valid(w.selected) else null
 	var us := w.selection
 	selection.visible = (b != null or not us.is_empty()) and w.build_id == ""
+	if Versus.defending() and b != null:
+		selection.visible = false # no 1v1 a obra aparece ao lado das cartas
 	if not selection.visible:
 		selection_key = ""
 		return
@@ -596,3 +639,67 @@ func _do(err: String) -> void:
 	if err != "":
 		ui.toast(err)
 	selection_key = ""
+
+# ---------- painéis recolhíveis ----------
+## Menu, relógio, tarefa e minimapa podem ser recolhidos; U recolhe ou abre todos. Fica salvo nas configurações.
+const FOLDS := ["menu", "clock", "task", "map"]
+var fold_buttons: Dictionary = {}
+
+func _fold_button(id: String, tip: String) -> Button:
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	b.tooltip_text = tip + " (U: todos)"
+	b.custom_minimum_size = Vector2(15, 13)
+	for s in ["normal", "hover", "pressed"]:
+		b.add_theme_stylebox_override(s, UITheme.box("card_on" if s == "hover" else "card", 3, Vector2(3, 0)))
+	b.add_theme_color_override("font_color", UITheme.GOLD)
+	b.add_theme_color_override("font_hover_color", UITheme.PARCH)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.pressed.connect(func(): set_folded(id, not is_folded(id)))
+	fold_buttons[id] = b
+	return b
+
+func is_folded(id: String) -> bool:
+	return id in Game.settings.get("hud_folded", [])
+
+func set_folded(id: String, on: bool) -> void:
+	var list: Array = Array(Game.settings.get("hud_folded", [])).duplicate()
+	list.erase(id)
+	if on:
+		list.append(id)
+	Game.settings.hud_folded = list
+	Game.save_settings()
+	_apply_folds()
+
+## U: se algo está aberto, recolhe tudo; se tudo está recolhido, abre tudo.
+func toggle_all_folds() -> void:
+	var all := FOLDS.all(func(id): return is_folded(id))
+	Game.settings.hud_folded = [] if all else FOLDS.duplicate()
+	Game.save_settings()
+	_apply_folds()
+
+func _apply_folds() -> void:
+	for id in fold_buttons:
+		fold_buttons[id].text = "+" if is_folded(id) else "-"
+	clock_controls.visible = not is_folded("clock")
+	clock_panel.size = Vector2.ZERO
+	task_body.visible = not is_folded("task")
+	task_mini.visible = is_folded("task")
+	task_box.size = Vector2.ZERO
+	mini_map.visible = not is_folded("map")
+	map_panel.size = Vector2.ZERO
+	var slim := is_folded("menu")
+	for m in menu_buttons:
+		var b: Button = m[0]
+		b.text = "" if slim else m[2]
+		b.custom_minimum_size = Vector2(24 if slim else 98, 21)
+		b.size = Vector2.ZERO
+		m[1].visible = not slim
+		if m.size() > 3:
+			m[3].position = Vector2(16 if slim else 90, -3)
+	menu_bar.size = Vector2.ZERO
+
+func _gap() -> Control:
+	var c := Control.new()
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return c

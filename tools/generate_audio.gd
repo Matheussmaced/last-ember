@@ -25,7 +25,7 @@ func _initialize() -> void:
 	_table("sine", [1.0])
 	_table("buzz", [1.0, 0.8, 0.7, 0.6, 0.5, 0.45, 0.4, 0.35, 0.3, 0.25, 0.2, 0.18, 0.15])
 	var parts := OS.get_cmdline_user_args()
-	for p in (parts if not parts.is_empty() else PackedStringArray(["menu", "day_1", "day_2", "night", "boss", "ambient", "sfx"])):
+	for p in (parts if not parts.is_empty() else PackedStringArray(["menu", "day_1", "day_2", "day_3", "day_4", "night", "night_2", "boss", "boss_2", "ambient", "sfx"])):
 		rng.seed = hash(p)
 		call("_" + p)
 		print("AUDIO_OK ", p)
@@ -610,3 +610,148 @@ func _sfx() -> void:
 	fx("skill", 0.7, 0.6, func(_p):
 		noise(0, 0.5, 1.0, 900, 5500, 400, 0.18, 4.0, -1.0)
 		tone(0.12, 0.3, 220, 0.4, "horn", -1.0, 0.03, 0.2, 0.0, 440, 4.0))
+
+# ---------- folk sombrio (0.7.1): sanfona de roda, rabeca, voz sem palavras, coro grave, kantele e adufe ----------
+# Composições originais deste projeto, no clima de RPG medieval de fantasia sombria.
+
+func _folk_tables() -> void:
+	if not waves.has("gurdy"):
+		_table("gurdy", [1.0, 0.85, 0.95, 0.7, 0.55, 0.6, 0.4, 0.35, 0.3, 0.2, 0.18, 0.12])
+		_table("voice", [1.0, 0.9, 1.0, 0.55, 0.3, 0.22, 0.32, 0.18, 0.08])
+
+## Bordão da sanfona de roda (tônica e quinta) com o "cão" batendo em cada tempo.
+func gurdy_drone(start_beat: float, beats: float, root: String, fifth: String, vol: float, chien := true) -> void:
+	tone(start_beat * beat, beats * beat, hz(root), vol, "gurdy", -0.2, 0.25, 0.4, 0.002)
+	tone(start_beat * beat, beats * beat, hz(fifth), vol * 0.7, "gurdy", 0.2, 0.3, 0.4, 0.002)
+	if chien:
+		for k in int(beats):
+			tone((start_beat + k) * beat, 0.11, hz(root) * 2.0, vol * 0.9, "buzz", 0.0, 0.004, 0.05, 0.0, 0.0, 14.0)
+
+func fiddle(vol: float, pan := 0.25, mult := 1.0) -> Callable:
+	return func(t, d, f):
+		tone(t, d * 0.94, f * mult * 0.99, vol, "strings", pan, 0.07, 0.22, 0.009, f * mult, 0.0, 0.03)
+
+func gurdy(vol: float, pan := -0.1, mult := 1.0) -> Callable:
+	return func(t, d, f): tone(t, d * 0.9, f * mult, vol, "gurdy", pan, 0.02, 0.08, 0.003)
+
+func voice(vol: float, pan := 0.05, mult := 1.0) -> Callable:
+	return func(t, d, f): tone(t, d * 0.98, f * mult, vol, "voice", pan, 0.22, 0.45, 0.008, 0.0, 0.0, 0.05)
+
+func kantele(vol: float, pan := -0.3, mult := 1.0) -> Callable:
+	return func(t, d, f): pluck(t, f * mult, vol, pan, 2.6, 0.85)
+
+## Coro grave cantarolando as notas dadas (ex. ["D3", "A3", "F3"]).
+func hum(start_beat: float, beats: float, notes_list: Array, vol: float) -> void:
+	for i in notes_list.size():
+		var f := hz(notes_list[i])
+		tone(start_beat * beat, beats * beat * 0.97, f * 0.997, vol, "choir", -0.4 + 0.4 * i, 0.5, 0.6, 0.004)
+		tone(start_beat * beat, beats * beat * 0.97, f * 1.004, vol, "choir", 0.4 - 0.4 * i, 0.6, 0.6, 0.004)
+
+## Adufe (tambor de moldura): grave no tempo forte, tapa seco nos outros.
+func frame_drum(at: float, vol: float, low := true) -> void:
+	if low:
+		tone(at, 0.4, 92.0, vol, "sine", 0.0, 0.002, 0.2, 0.0, 48.0, 6.0)
+	noise(at, 0.09, vol * (0.35 if low else 0.6), 2600, 700, 120, 0.001, 32.0, 0.15)
+
+func _day_3() -> void:
+	_folk_tables()
+	beat = 60.0 / 76.0
+	_start(128 * beat)
+	var a := "D4:1.5 E4:.5 F4:1 A4:1 | G4:1.5 F4:.5 E4:2 | F4:1 E4:.5 D4:.5 C4:1 D4:1 | A3:4 | D4:1.5 E4:.5 F4:1 G4:1 | A4:1 C5:1 Bb4:1 A4:1 | G4:1 F4:.5 E4:.5 F4:1 E4:1 | D4:4"
+	var b := "A4:2 D5:2 | C5:1 Bb4:1 A4:2 | G4:1.5 A4:.5 Bb4:1 G4:1 | A4:4 | F4:1 G4:1 A4:2 | Bb4:1 A4:1 G4:1 F4:1 | E4:1.5 F4:.5 G4:1 E4:1 | D4:4"
+	var long := "D5:4 | C5:4 | Bb4:4 | A4:4 | F4:4 | G4:4 | E4:4 | D4:4"
+	var harm := [["D3", "A3", "F3"], ["C3", "G3", "E3"], ["Bb2", "F3", "D3"], ["A2", "E3", "C#3"]]
+	for s in 4:
+		gurdy_drone(s * 32, 32, "D3", "A3", 0.05 if s == 0 else 0.07, s > 0)
+		for k in 8:
+			var bb := s * 32 + k * 4
+			for e in 4:
+				pluck((bb + e) * beat + rng.randf_range(0, 0.01), hz(["D4", "A4", "F4", "A4"][e]) * (0.5 if e == 0 else 1.0), 0.14, -0.35, 2.4, 0.8)
+			if s >= 1:
+				hum(bb, 4, harm[k % 4], 0.012 if s == 1 else 0.02)
+			if s >= 2:
+				frame_drum(bb * beat, 0.3)
+				frame_drum((bb + 1.5) * beat, 0.14, false)
+				frame_drum((bb + 2) * beat, 0.22)
+				frame_drum((bb + 3) * beat, 0.12, false)
+	line(32, a, fiddle(0.13))
+	line(64, b, voice(0.12))
+	line(96, a, fiddle(0.1, 0.3, 2.0))
+	line(96, long, voice(0.1, -0.1))
+	echo(0.5, 0.36, 0.48)
+	write("music_day_3", true)
+
+func _day_4() -> void:
+	_folk_tables()
+	beat = 60.0 / 66.0
+	_start(96 * beat)
+	var a := "E4:2 A4:1 B4:1 | C5:2 B4:1 A4:1 | G4:1.5 A4:.5 B4:1 G4:1 | E4:4 | A4:1 B4:1 C5:1 D5:1 | E5:2 D5:1 C5:1 | B4:1 A4:.5 G4:.5 A4:1 B4:1 | A4:4"
+	var harm := [["A2", "E3", "C4"], ["G2", "D3", "B3"], ["F2", "C3", "A3"], ["E2", "B2", "G#3"]]
+	for s in 3:
+		gurdy_drone(s * 32, 32, "A2", "E3", 0.045, false)
+		for k in 8:
+			var bb := s * 32 + k * 4
+			hum(bb, 4, harm[k % 4], 0.016)
+			for e in [0.0, 1.5, 2.0, 3.0]:
+				pluck((bb + e) * beat, hz(harm[k % 4][2]) * (2.0 if e > 0.0 else 1.0), 0.12, 0.3, 3.0, 0.9)
+			if s == 2:
+				frame_drum(bb * beat, 0.2)
+				frame_drum((bb + 2) * beat, 0.12, false)
+	line(0, a, kantele(0.2))
+	line(32, a, fiddle(0.12))
+	line(64, a, voice(0.11, 0.0, 1.0))
+	line(64, a, fiddle(0.07, 0.35, 0.5))
+	echo(0.55, 0.42, 0.5)
+	write("music_day_4", true)
+
+func _night_2() -> void:
+	_folk_tables()
+	beat = 60.0 / 112.0
+	_start(128 * beat)
+	var riff_a := "D4:.5 D4:.5 F4:.5 D4:.5 G4:.5 F4:.5 E4:.5 C4:.5"
+	var riff_b := "D4:.5 D4:.5 F4:.5 D4:.5 A4:.5 G4:.5 F4:.5 E4:.5"
+	var tune := "A4:2 Bb4:1 A4:1 | G4:2 F4:2 | E4:1 F4:1 G4:1 E4:1 | D4:4 | A4:1 C5:1 D5:2 | C5:1 Bb4:1 A4:2 | G4:1 A4:1 Bb4:1 G4:1 | A4:4"
+	var harm := [["D3", "A3", "F3"], ["Bb2", "F3", "D3"], ["C3", "G3", "E3"], ["A2", "E3", "C#3"]]
+	for s in 4:
+		gurdy_drone(s * 32, 32, "D3", "A3", 0.05)
+		for k in 8:
+			var bb := s * 32 + k * 4
+			line(bb, riff_a if k % 2 == 0 else riff_b, gurdy(0.07 if s > 0 else 0.05))
+			hum(bb, 4, harm[(k / 2) % 4], 0.018 if s != 2 else 0.028)
+			frame_drum(bb * beat, 0.34)
+			frame_drum((bb + 1.5) * beat, 0.16, false)
+			frame_drum((bb + 2) * beat, 0.28)
+			frame_drum((bb + 3) * beat, 0.14, false)
+			if s >= 2:
+				frame_drum((bb + 3.5) * beat, 0.18, false)
+	line(32, tune, fiddle(0.13))
+	line(64, tune, voice(0.12))
+	line(96, tune, fiddle(0.12, 0.3))
+	line(96, tune, voice(0.08, -0.1, 0.5))
+	echo(0.35, 0.27, 0.38)
+	write("music_night_2", true)
+
+func _boss_2() -> void:
+	_folk_tables()
+	beat = 60.0 / 132.0
+	_start(128 * beat)
+	var riff := "E3:.5 E3:.5 F3:.5 E3:.5 G3:.5 F3:.5 E3:.5 D3:.5"
+	var wail := "E5:2 F5:1 E5:1 | D5:2 C5:2 | B4:1 C5:1 D5:1 B4:1 | E5:4 | G5:2 F5:1 E5:1 | F5:2 E5:1 D5:1 | C5:1 B4:1 C5:1 D5:1 | E5:4"
+	var harm := [["E3", "B3", "G3"], ["F3", "C4", "A3"], ["G3", "D4", "B3"], ["F3", "C4", "A3"]]
+	for s in 4:
+		gurdy_drone(s * 32, 32, "E2", "B2", 0.06)
+		for k in 8:
+			var bb := s * 32 + k * 4
+			line(bb, riff, gurdy(0.09, -0.15))
+			line(bb, riff, gurdy(0.05, 0.25, 2.0))
+			hum(bb, 4, harm[k % 4], 0.03 if s >= 2 else 0.018)
+			for q in 4:
+				frame_drum((bb + q) * beat, 0.36 if q % 2 == 0 else 0.2, q % 2 == 0)
+			frame_drum((bb + 3.5) * beat, 0.2, false)
+			drum(bb * beat, 0.3, 52)
+	line(32, wail, voice(0.13))
+	line(64, wail, fiddle(0.12, 0.3))
+	line(96, wail, voice(0.12))
+	line(96, wail, fiddle(0.09, -0.3, 0.5))
+	echo(0.3, 0.22, 0.35)
+	write("music_boss_2", true)

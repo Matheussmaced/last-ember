@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1_lbcfw"]
+
+[resource]
+script = ExtResource("1_lbcfw")
+id = "hydra"
+display_name = "Hidra"
+hp = 2700.0
+speed = 0.8
+damage = 50.0
+attack_interval = 1.7
+attack_range = 4.0
+projectile = "orb"
+damage_type = "magic"
+magic_resist = 0.3
+armor = 5.0
+area_radius = 1.4
+cost = 80
+xp = 600
+gold = 220
+min_wave = 25
+boss = true

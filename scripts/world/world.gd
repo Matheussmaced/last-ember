@@ -34,6 +34,7 @@ var enemies: EnemyManager
 var waves: WaveManager
 var combat: CombatManager
 var exploration: ExplorationManager
+var shrines: Shrines
 var fx: Effects
 var actions: HeroActions
 var champions: Champions
@@ -45,6 +46,7 @@ var fog: Polygon2D
 var map_texture: ImageTexture
 var ground_dirty := true
 var ground_version := 0
+var critters: Critters
 var tint: CanvasModulate
 var camera: Camera2D
 var cam_pos := Vector2.ZERO
@@ -61,6 +63,7 @@ var night_fallen := 0
 var build_id := ""
 var ghost: Sprite2D
 var hover := Vector2i.ZERO
+var _cursor_t := 0.0
 var selected: Building
 var selection: Array[Unit] = []
 var markers: Array = []
@@ -98,6 +101,13 @@ func _ready() -> void:
 	exploration.setup(self)
 	tint = CanvasModulate.new()
 	add_child(tint)
+	for g in [false, true]:
+		var a := Ambience.new()
+		add_child(a)
+		a.setup(self, g)
+	critters = Critters.new()
+	add_child(critters)
+	critters.setup(self)
 	ghost = Sprite2D.new()
 	ghost.z_index = 40
 	ghost.visible = false
@@ -116,6 +126,9 @@ func _ready() -> void:
 		TaskGuide.catch_up(self)
 	exploration.build_pois()
 	exploration.spawn_guards()
+	shrines = Shrines.new()
+	add_child(shrines)
+	shrines.setup(self)
 	villages.roads_ready = true
 	for b in buildings.list:
 		if b.working() and not b.data.id in ["wall", "gate", "town_hall"]:
@@ -538,9 +551,10 @@ func enemy_at(p: Vector2) -> Enemy:
 func building_at(p: Vector2) -> Building:
 	var best: Building = null
 	for b in buildings.list:
-		var r := Rect2(b.position + b.sprite.offset, b.sprite.texture.get_size())
+		var r := b.sprite.get_rect()
+		r.position += b.position
 		if r.has_point(p) and (best == null or b.position.y > best.position.y):
-			if b.sprite.texture.get_image().get_pixelv(Vector2i(p - r.position)).a > 0.5:
+			if b.sprite.is_pixel_opaque(p - b.position):
 				best = b
 	return best if best else buildings.occupied.get(Vector2i(Iso.to_grid(p).floor()))
 
@@ -549,7 +563,7 @@ func node_at(p: Vector2) -> Vector2i:
 	for c in [g, g + Vector2i(1, 1), g + Vector2i(1, 0), g + Vector2i(0, 1), g + Vector2i(2, 2)]:
 		if nodes.has(c) and exploration.is_revealed(c):
 			var s: Sprite2D = scenery.sprites.get(c)
-			if c == g or (s and Rect2(s.position + s.offset, s.texture.get_size()).has_point(p)):
+			if c == g or (s and Rect2(s.position + s.get_rect().position, s.get_rect().size).has_point(p)):
 				return c
 	return Vector2i(-1, -1)
 
@@ -633,6 +647,15 @@ func mark(at: Vector2, c: Color) -> void:
 func start_night() -> void:
 	if is_night:
 		return
+	if Versus.defending() and not Versus.may_start_night(self):
+		Versus.press_ready() # no 1v1 o botão de anoitecer vale como "estou pronto"
+		return
+	if Game.demo_over():
+		time_left = Game.settings.day_seconds
+		dusk_called = false
+		villages.release_all() # o entardecer já chamou o povo ao abrigo
+		Events.demo_finished.emit()
+		return
 	save_game()
 	is_night = true
 	cancel_build()
@@ -650,8 +673,16 @@ func start_night() -> void:
 			villages.update_flow(v, true)
 	if villages.shelter_on:
 		villages.call_to_shelter()
-	waves.start(Game.wave)
+	if Versus.defending():
+		Versus.spawn_night(self)
+	else:
+		waves.start(Game.wave)
 	Events.night_started.emit(Game.wave)
+
+## Perda do estoque na 1ª, 2ª e 3ª+ derrota seguida na mesma onda.
+const DEFEAT_LOSS := [0.15, 0.10, 0.05]
+## Depois de tanto tempo de noite, o sol nasce e os monstros que restam fogem (evita noite sem fim).
+const NIGHT_LIMIT := 360.0
 
 func end_night(victory: bool) -> void:
 	if not is_night:
@@ -670,7 +701,10 @@ func end_night(victory: bool) -> void:
 	var report := {"victory": victory, "wave": Game.wave, "kills": night_kills, "time": night_time, "integrity": integrity / maxf(1.0, total),
 		"damage": int(combat.damage_dealt), "lost": night_lost, "fallen": night_fallen, "reward": {}, "xp": 0}
 	if victory:
-		var mult: float = (1.0 + Game.stats.talents.total("reward")) * plan.reward_mult
+		var mult: float = (1.0 + Game.stats.talents.total("reward")) * plan.reward_mult * (0.5 if Game.blessing else 1.0)
+		report["blessed"] = Game.blessing
+		Game.defeats = 0
+		Game.blessing = false
 		var gold_mult := mult * (1.05 if Game.inventory.count("boss_trophy") > 0 else 1.0)
 		var reward := {"gold": int((10 + Game.wave * 2) * gold_mult), "wood": int((10 + Game.wave * 3) * mult), "stone": int((6 + Game.wave * 2) * mult)}
 		for k in reward:
@@ -678,10 +712,18 @@ func end_night(victory: bool) -> void:
 		report.reward = reward
 		report.xp = 20 + Game.wave * 6
 		Game.stats.gain_xp(report.xp)
-		var prize := Gear.roll(Game.wave + (20.0 if Game.wave % 5 == 0 else 0.0))
-		Gear.store(prize)
-		report["gear"] = prize
+		# 0.8: peça ao amanhecer só a cada duas noites e nas de chefe (antes era toda noite)
+		if Game.wave % 2 == 0 or Game.wave % 5 == 0:
+			var prize := Gear.roll(Game.wave + (20.0 if Game.wave % 5 == 0 else 0.0))
+			Gear.store(prize)
+			report["gear"] = prize
+		var dream := Shrines.dream_for(Game.wave)
+		if dream >= 0:
+			report["dream"] = dream
 		Game.best_wave = maxi(Game.best_wave, Game.wave)
+		if Shrines.finale_ready():
+			Game.milestones.append("finale")
+			report["finale"] = true
 		Game.wave += 1
 		var repair := Game.stats.talents.total("repair")
 		if repair > 0.0:
@@ -690,8 +732,13 @@ func end_night(victory: bool) -> void:
 					b.heal(b.max_hp() * repair)
 	else:
 		# Derrota: perde parte do estoque e a onda se repete; herói, povo e construções permanecem.
+		# 0.8: a perda diminui a cada derrota seguida (15%, 10%, 5%) e a Bênção do Templo fica disponível.
+		var loss: float = DEFEAT_LOSS[mini(Game.defeats, DEFEAT_LOSS.size() - 1)]
+		report["loss"] = loss
+		Game.defeats += 1
+		Game.blessing = false
 		for k in Game.stock.amounts:
-			Game.stock.amounts[k] = int(Game.stock.amounts[k] * 0.7)
+			Game.stock.amounts[k] = int(Game.stock.amounts[k] * (1.0 - loss))
 		for b in buildings.list:
 			if b.ruined:
 				buildings.rebuild(b, 1.0 if b == villages.capital().hall else 0.35)
@@ -755,12 +802,19 @@ func _key(k: int) -> float:
 func _process(delta: float) -> void:
 	delta = minf(delta, 0.1)
 	var look := get_global_mouse_position() - units.hero.position - Vector2(0, -18)
-	units.hero.aim = Iso.to_grid(look) if look.length() > 6.0 else Vector2.ZERO
+	# no 1v1 quem ataca só assiste: o mouse dele não pode virar o herói de quem defende
+	if not Versus.watching():
+		units.hero.aim = Iso.to_grid(look) if look.length() > 6.0 else Vector2.ZERO
 	var dir := Vector2(_key(KEY_D) - _key(KEY_A), _key(KEY_S) - _key(KEY_W))
-	if dir != Vector2.ZERO:
+	if dir != Vector2.ZERO and not Versus.watching():
 		follow = true
 	for k in speed:
 		step(delta, dir)
+	_cursor_t -= delta
+	if _cursor_t <= 0.0:
+		_cursor_t = 0.1
+		var over := enemy_at(get_global_mouse_position()) != null # sobre o HUD cada controle mostra a seta
+		Input.set_default_cursor_shape(Input.CURSOR_CROSS if over else Input.CURSOR_ARROW)
 	_pan(delta)
 	if build_id != "":
 		_update_ghost(get_global_mouse_position())
@@ -809,7 +863,8 @@ func on_screen(p: Vector2) -> bool:
 func _fade_occluders() -> void:
 	var body := units.hero.position + Vector2(0, -14)
 	for b in buildings.list:
-		var r := Rect2(b.position + b.sprite.offset, b.sprite.texture.get_size())
+		var r := b.sprite.get_rect()
+		r.position += b.position
 		b.sprite.self_modulate.a = 0.5 if units.hero.visible and b.position.y > units.hero.position.y and r.has_point(body) else 1.0
 
 ## Avança a simulação (usado também pelos testes, sem entrada de teclado).
@@ -845,7 +900,11 @@ func step(delta: float, input_dir := Vector2.ZERO) -> void:
 				for b in buildings.list:
 					if b.village == v and b.progress >= 1.0:
 						b.heal(temple * delta)
-		if waves.finished():
+		if night_time > NIGHT_LIMIT and waves.queue.is_empty(): # a capital caída já encerra a noite antes
+			Events.message.emit("O sol nasceu: os monstros que restavam fogem.")
+			enemies.clear_raiders()
+			end_night(true)
+		elif waves.finished():
 			end_night(true)
 	else:
 		time_left -= delta
@@ -868,11 +927,27 @@ func darkness() -> float:
 	var dawn := clampf(1.0 - (total - time_left) / 16.0, 0.0, 1.0) if Game.day > 1 else 0.0
 	return maxf(dusk, dawn)
 
+## Cores do dia (pacote "mundo vivo"): amanhecer rosado, dia claro, pôr do sol alaranjado e noite azul.
+const DAY_TINT := Color(1.0, 1.0, 0.98)
+const NIGHT_TINT := Color(0.34, 0.38, 0.68)
+const DUSK := [Color(1.0, 1.0, 0.98), Color(1.0, 0.81, 0.59), Color(0.84, 0.55, 0.59), NIGHT_TINT]
+const DAWN := [NIGHT_TINT, Color(0.67, 0.55, 0.69), Color(1.0, 0.84, 0.75), Color(1.0, 0.96, 0.89), Color(1.0, 1.0, 0.98)]
+
+static func _ramp(cols: Array, k: float) -> Color:
+	k = clampf(k, 0.0, 1.0) * (cols.size() - 1)
+	var i := mini(int(k), cols.size() - 2)
+	return (cols[i] as Color).lerp(cols[i + 1], k - i)
+
 func _update_light() -> void:
 	var d := darkness()
-	var warm := Color(1.0, 0.8, 0.62)
-	var night := Color(0.4, 0.45, 0.76)
-	tint.color = Color.WHITE.lerp(warm, d * 2.0) if d < 0.5 else warm.lerp(night, d * 2.0 - 1.0)
+	if is_night:
+		tint.color = NIGHT_TINT
+	elif time_left <= 34.0:
+		tint.color = _ramp(DUSK, 1.0 - time_left / 34.0)
+	elif Game.day > 1 and Game.settings.day_seconds - time_left < 16.0:
+		tint.color = _ramp(DAWN, (Game.settings.day_seconds - time_left) / 16.0)
+	else:
+		tint.color = DAY_TINT
 	fog.material.set_shader_parameter("tint", Vector3(0.80 * tint.color.r, 0.88 * tint.color.g, 0.92 * tint.color.b))
 	var glow := clampf((d - 0.35) / 0.5, 0.0, 1.0)
 	for b in buildings.list:

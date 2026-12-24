@@ -40,7 +40,14 @@ void fragment() {
 			if (up == 7.0) c = mix(vec3(0.6, 0.65, 0.75), vec3(0.45, 0.5, 0.62), step(0.5, s));
 			if (up == 2.0 || up == 10.0) c = mix(vec3(0.42, 0.39, 0.37), vec3(0.3, 0.28, 0.28), step(0.5, s));
 		} else if (up2 != 3.0 && up2 != 9.0) c = mix(c, vec3(0.72, 0.88, 0.98), 0.55 + 0.2 * sin(TIME * 2.0 + p.x * 0.2));
-		else if (kind_at(p + vec2(0.0, 3.0)) != 3.0) c *= 0.8;
+		else {
+			// longe da margem a água fica mais funda; riscos de luz correm pela superfície
+			bool deep = kind_at(p + vec2(0.0, 24.0)) == 3.0 && kind_at(p - vec2(0.0, 28.0)) == 3.0 && kind_at(p + vec2(34.0, 0.0)) == 3.0 && kind_at(p - vec2(34.0, 0.0)) == 3.0;
+			if (deep) c *= vec3(0.8, 0.86, 0.92);
+			float u = vn(vec2(p.x / 15.0 - TIME * 0.5, p.y / 5.0)) * 3.0 + vn(p / 40.0) * 2.0;
+			if (fract(u - TIME * 0.22) < 0.045) c = mix(c, vec3(0.82, 0.94, 1.0), 0.5);
+			if (kind_at(p + vec2(0.0, 3.0)) != 3.0) c *= 0.8;
+		}
 	} else {
 		float dn = kind_at(p + vec2(0.0, 2.0));
 		if (dn == 3.0) c *= 1.18;

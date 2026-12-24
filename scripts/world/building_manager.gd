@@ -29,15 +29,21 @@ func _guilds() -> float:
 	return 0.8 if cap and cap.decrees.has("craft") else 1.0
 
 func build_cost(d: BuildingData) -> Dictionary:
+	if Versus.defending():
+		return {} # 1v1: de graça, o limite é a cota do dia
 	return _scaled(d.base_cost, (1.0 - Game.stats.talents.total("build_cost")) * _guilds())
 
 func upgrade_cost(b: Building) -> Dictionary:
+	if Versus.defending():
+		return {}
 	var c := _scaled(b.data.base_cost, (0.8 + 0.6 * b.level) * (1.0 - Game.stats.talents.total("build_cost")) * _guilds())
 	if b.level >= 3 and not c.has("iron"):
 		c["iron"] = 4 * (b.level - 2)
 	return c
 
 func repair_cost(b: Building) -> Dictionary:
+	if Versus.defending():
+		return {} # 1v1: reerguer uma ruína gasta um crédito do dia
 	var missing := 1.0 if b.ruined else 1.0 - b.hp / b.max_hp()
 	return _scaled(b.data.base_cost, missing * 0.4 * (1.0 + 0.3 * (b.level - 1)))
 
@@ -49,6 +55,8 @@ func _scaled(c: Dictionary, f: float) -> Dictionary:
 
 ## Motivo de bloqueio na vila v, ou "".
 func lock_reason(d: BuildingData, v: Village) -> String:
+	if Versus.defending():
+		return Versus.build_lock(d)
 	if d.id == "town_hall":
 		return ""
 	if hall_level(v) < d.required_hall:
@@ -95,6 +103,11 @@ func try_build(id: String, c: Vector2i) -> String:
 		err = lock_reason(d, world.villages.nearest(Vector2(c)))
 	if err != "":
 		return err
+	if Versus.defending(): # 1v1: sem trabalhadores, a obra sai pronta
+		Versus.used[Versus.quota_kind(d)] += 1
+		add(d, c, 1, 1.0)
+		Sound.play("done")
+		return ""
 	var cost := build_cost(d)
 	if not Game.stock.pay(cost):
 		return "Falta: " + Game.stock.missing_text(cost)
@@ -142,6 +155,10 @@ func upgrade_error(b: Building) -> String:
 		return "Já está melhorando"
 	if b.level >= b.data.max_level:
 		return "Nível máximo"
+	if Versus.defending():
+		return Versus.upgrade_lock(b)
+	if Game.demo and b.level >= (Game.DEMO_HALL if b.data.id == "town_hall" else Game.DEMO_LEVEL):
+		return Game.DEMO_LOCKED
 	if b.data.id != "town_hall" and b.level >= hall_level(b.village) + 1:
 		return "Melhore o Centro da Vila"
 	var cost := upgrade_cost(b)
@@ -153,6 +170,13 @@ func try_upgrade(b: Building) -> String:
 	var err := upgrade_error(b)
 	if err != "":
 		return err
+	if Versus.defending(): # 1v1: sem custo, mas a melhoria leva tempo e conta na cota
+		Versus.used.upgrade += 1
+		b.upgrade_total = 15.0 + 7.0 * b.level
+		b.upgrade_left = b.upgrade_total
+		Sound.play("hammer")
+		Events.message.emit("%s: melhoria para o nível %d começou (%d s)." % [b.data.display_name, b.level + 1, int(b.upgrade_total)])
+		return ""
 	Game.stock.pay(upgrade_cost(b))
 	b.upgrade_total = upgrade_time(b)
 	b.upgrade_left = b.upgrade_total
@@ -225,6 +249,13 @@ func improvements(b: Building, before: Dictionary) -> PackedStringArray:
 func try_repair(b: Building) -> String:
 	if b.progress < 1.0:
 		return "Em construção"
+	if Versus.defending():
+		var why := Versus.repair_lock(b)
+		if why != "":
+			return why
+		Versus.used[Versus.quota_kind(b.data)] += 1
+		rebuild(b, 1.0)
+		return ""
 	if not b.ruined and b.hp >= b.max_hp() - 0.5:
 		return "Já está intacta"
 	var cost := repair_cost(b)

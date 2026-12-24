@@ -5,7 +5,7 @@ extends Node
 const REACH := 0.8
 const MAGNET := 2.6
 const MAX_DROPS := 220
-const GEAR_CHANCE := 0.035
+const GEAR_CHANCE := 0.018 ## 0.8: metade da chance antiga
 
 var world: World
 var drops: Array = [] ## {"at": Vector2, "coins": int, "gear": Dictionary, "node": Sprite2D, "t": float}
@@ -13,16 +13,26 @@ var pool: Array[Sprite2D] = []
 
 func _ready() -> void:
 	Events.enemy_killed.connect(_on_kill)
+	Events.elite_killed.connect(_on_elite)
+
+## Elite: um anel de moedas e uma peça de pelo menos Raro.
+func _on_elite(at: Vector2) -> void:
+	var g := Iso.to_grid(at)
+	for k in 6:
+		drop_coins(g + Vector2.from_angle(k * TAU / 6.0) * 0.9, 3 + Game.wave / 4)
+	drop_gear(g, Gear.roll(Game.wave + 10.0, 1))
+	Events.message.emit("Um Marcado pela Brasa caiu!")
 
 func _on_kill(d: EnemyData, at: Vector2, _raider: bool) -> void:
 	var g := Iso.to_grid(at)
 	if d.boss:
 		for k in 10:
 			drop_coins(g + Vector2.from_angle(k * TAU / 10.0) * 1.2, maxi(2, d.gold / 8))
-		drop_gear(g, Gear.roll(Game.wave + 25.0))
+		drop_gear(g, Gear.roll(Game.wave + 25.0, 1)) # chefe: pelo menos Raro
 	else:
 		drop_coins(g, maxi(1, d.gold))
-		if randf() < GEAR_CHANCE * (1.0 + Game.stats.talents.total("reward") + 0.03 * (Game.stats.attributes.luck - 1)):
+		var night_mult: float = world.waves.plan.get("gear_mult", 1.0) if world.is_night else 1.0
+		if randf() < GEAR_CHANCE * night_mult * (1.0 + Game.stats.talents.total("reward") + 0.03 * (Game.stats.attributes.luck - 1)):
 			drop_gear(g, Gear.roll(Game.wave))
 
 func _land(at: Vector2) -> Vector2:

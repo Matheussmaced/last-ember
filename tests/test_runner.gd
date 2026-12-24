@@ -1,7 +1,7 @@
 ## Testes automáticos. Argumento opcional após "--": nome de uma suíte (permite rodar em paralelo).
 extends Node
 
-const SUITES := ["data", "village", "night", "boss", "defeat", "save", "explore", "ui", "stress", "hero", "life", "sound", "bugs", "herois"]
+const SUITES := ["data", "village", "night", "boss", "defeat", "save", "explore", "ui", "stress", "hero", "life", "sound", "bugs", "herois", "vivo", "demo", "auditoria", "demo_noite", "montaria", "hud", "v08"]
 var world: World
 var passed := 0
 var failed := 0
@@ -72,7 +72,7 @@ func instant(id: String, level := 1) -> Building:
 	return world.buildings.add(Db.buildings[id], c, level) if c.x >= 0 else null
 
 func test_data() -> void:
-	ok(Db.buildings.size() == 19 and Db.enemies.size() == 18 and Db.units.size() == 5, "dados carregados")
+	ok(Db.buildings.size() == 19 and Db.enemies.size() == 24 and Db.units.size() == 5, "dados carregados")
 	for id in Db.buildings:
 		for t in 3:
 			var key: String = "%s_lv%d" % [id, 1 + t * 4] if Db.buildings[id].is_tower() else "%s_%d" % [id, t]
@@ -224,6 +224,50 @@ func test_night() -> void:
 	ok(world.units.list.all(func(u): return u.sheltered_in == null and u.visible), "todos saem ao amanhecer")
 	ok(Game.wave == 4, "a onda avança")
 
+func test_vivo() -> void:
+	await new_world()
+	# chefes: 5 a 20 como antes; da 25 em diante entram os seis novos
+	ok(WaveManager.BOSSES == ["black_knight", "elder_golem", "lich", "dragon"], "chefes antigos mantidos")
+	for id in ["slime_king", "spider_queen", "ancient_ent", "hydra", "infernal_minotaur", "frost_titan"]:
+		ok(Db.enemies.has(id) and Db.enemies[id].boss and Db.enemies[id].min_wave >= 25 and Db.units_anim.has(id + "_walk"), "chefe novo " + id)
+	var seen := {}
+	for w in range(25, 80, 5):
+		var plan: Dictionary = WaveManager.make_plan(w)
+		for id in plan.get("units", []):
+			if Db.enemies[id].boss:
+				seen[id] = true
+	ok(seen.size() >= 8 and seen.has("hydra") and seen.has("frost_titan"), "rodízio inclui os chefes novos depois da onda 20")
+	var early := {}
+	for w in [5, 10, 15, 20]:
+		for id in WaveManager.make_plan(w).get("units", []):
+			if Db.enemies[id].boss:
+				early[id] = true
+	ok(early.size() == 4 and not early.has("hydra"), "ondas 5 a 20 com os mesmos chefes de antes")
+	# folhas animadas no cenário: o mesmo sprite avança de quadro com o relógio
+	var tree: Sprite2D = Sprite2D.new()
+	world.entities.add_child(tree)
+	tree.position = world.camera.position
+	Db.dress(tree, "oak_0")
+	ok(tree.hframes == 6 and tree.vframes == 4, "árvore usa a folha animada")
+	var f0 := tree.frame
+	for i in 12:
+		await get_tree().process_frame
+	await get_tree().create_timer(0.3).timeout
+	ok(tree.frame != f0, "árvore anima com o relógio comum")
+	Db.dress(tree, "cliff_grass_2" if Db.scenery.has("cliff_grass_2") else "cliff_grass_0")
+	ok(tree.hframes == 1, "sem folha nova continua o desenho atual")
+	tree.queue_free()
+	# monstro com variante sorteada entre as duas folhas
+	var e := world.enemies.spawn("orc", Vector2(World.START_HALL) + Vector2(3, 3))
+	ok(e.walk_sheet in ["orc_1_walk", "orc_2_walk"], "monstro usa uma das variantes novas")
+	world.enemies.release(e)
+	# torre: o disparo toca a folha de ataque e volta à parada
+	var t: Building = instant("archer_tower", 3)
+	Db.play_once(t.sprite, t.sprite_id() + "_attack", t.sprite_id(), 24.0, 12)
+	ok(t.sprite.texture == Db._sheet_tex(t.sprite_id() + "_attack"), "torre troca para o disparo")
+	await get_tree().create_timer(0.8).timeout
+	ok(t.sprite.texture == Db._sheet_tex(t.sprite_id()) and not t.sprite.has_meta("play"), "torre volta à folha parada")
+
 func test_boss() -> void:
 	await new_world()
 	rich()
@@ -250,7 +294,8 @@ func test_defeat() -> void:
 	print("derrota: ", report)
 	ok(not report.is_empty() and not report.victory, "vila fraca cai na onda 30")
 	ok(Game.wave == 30 and not world.villages.capital().hall.ruined, "onda se repete e o Centro é reerguido")
-	ok(Game.stock.get_amount("wood") == 70, "perde 30% do estoque")
+	ok(Game.stock.get_amount("wood") == 85, "primeira derrota perde 15% do estoque")
+	ok(Game.defeats == 1 and World.DEFEAT_LOSS[Game.defeats] < World.DEFEAT_LOSS[0], "a próxima derrota perde menos")
 	ok(world.villages.population() <= people and world.enemies.raiders() == 0, "invasores somem")
 
 func test_save() -> void:
@@ -424,7 +469,7 @@ func test_ui() -> void:
 	run(3.0)
 	TaskGuide.check(world)
 	ok(Game.tasks_done >= 1 and Game.stock.get_amount("gold") >= gold0 + 10, "tarefa conclui sozinha e paga")
-	ok(TaskGuide.TASKS.size() == 13, "lista de tarefas completa")
+	ok(TaskGuide.TASKS.size() == 33, "lista de tarefas completa: 4 capítulos")
 	Game.tasks_done = 4
 	world.save_game()
 	Game.tasks_done = 0
@@ -940,7 +985,7 @@ func test_herois() -> void:
 	var donkey := rider.move_speed()
 	ok(Game.buy_mount(5) == "" and Game.buy_mount(5) == "" and rider.move_speed() > donkey * 1.4 and Game.mount_error(5) != "", "melhora até o corcel")
 	rider.animate(0.05)
-	ok(rider.steed.visible, "cavalo aparece")
+	ok(rider.saddle != null and rider.saddle.visible, "cavalo aparece")
 	rider.pose = "sit"
 	rider.animate(0.05)
 	ok(not rider.steed.visible and rider.move_speed() < donkey, "desce para sentar")
@@ -1004,3 +1049,195 @@ func test_herois() -> void:
 		tower.refresh()
 		seen[tower.sprite_id()] = ResourceLoader.exists("res://assets/scenery/%s.png" % tower.sprite_id())
 	ok(seen.size() == 10 and seen.values().all(func(x): return x), "um desenho diferente por nível")
+
+## Demo: limites ligados pela bandeira, sem mexer no jogo completo.
+func test_demo() -> void:
+	await new_world()
+	var w := world
+	ok(Game.demo == OS.has_feature("demo"), "bandeira de demo segue a exportação")
+	print("DEMO_FEATURE ", OS.has_feature("demo"))
+	Game.demo = false
+	ok(w.champions.promote_error("guerreiro") != Game.DEMO_LOCKED + ": a demo tem só o explorador", "jogo completo: heróis liberados")
+	Game.demo = true
+	ok(w.champions.promote_error("guerreiro").begins_with(Game.DEMO_LOCKED), "demo: não recruta heróis")
+	var hall: Building = w.villages.capital().hall
+	hall.level = Game.DEMO_HALL
+	ok(w.buildings.upgrade_error(hall) == Game.DEMO_LOCKED, "demo: Centro para no nível %d" % Game.DEMO_HALL)
+	hall.level = 1
+	ok(w.buildings.upgrade_error(hall) != Game.DEMO_LOCKED, "demo: Centro melhora até o limite")
+	Game.mount = 1
+	ok(Game.mount_error(9) == Game.DEMO_LOCKED, "demo: só o burro")
+	Game.mount = 0
+	Game.tasks_done = 7
+	TaskGuide.check(w)
+	ok(Game.tasks_done != 7, "demo: pula a tarefa de chamar herói")
+	for u in w.units.list:
+		if u.data.civilian and u.alive:
+			w.villages.call_to_shelter()
+			break
+	Game.wave = Game.DEMO_WAVES + 1
+	var fired := [false]
+	var on_end := func(): fired[0] = true
+	Events.demo_finished.connect(on_end)
+	w.start_night()
+	ok(not w.is_night and fired[0], "demo: a noite %d não começa" % (Game.DEMO_WAVES + 1))
+	ok(w.units.list.all(func(u): return not u.data.civilian or u.sheltered_in == null), "demo: o povo sai do abrigo quando a noite não vem")
+	Events.demo_finished.disconnect(on_end)
+	Game.demo = false
+	Game.wave = Game.DEMO_WAVES + 1
+	w.start_night()
+	ok(w.is_night, "jogo completo: noite %d normal" % (Game.DEMO_WAVES + 1))
+	Game.wave = 1
+
+## Correções da auditoria 0.7.1.
+func test_auditoria() -> void:
+	Game.demo = true
+	Game.world_data = {}
+	await new_world()
+	ok(world.champions.all().size() == 1, "demo: só o guerreiro inicial")
+	Game.demo = false
+	Game.world_data = {}
+	await new_world()
+	ok(world.champions.all().size() == 1, "jogo completo: começa com o guerreiro")
+	var e: Enemy = world.enemies.spawn("lich", Iso.to_screen(world.villages.capital().hall.center()) + Vector2(60, 0))
+	if e:
+		var info: Dictionary = Db.units_anim[e.walk_sheet]
+		e.facing = 1.0
+		e.animate(0.016)
+		var right := e.sprite.offset.x
+		e.facing = -1.0
+		e.animate(0.016)
+		ok(is_equal_approx(right, -float(info.x)) and is_equal_approx(e.sprite.offset.x, -(float(info.w) - float(info.x))), "chefe virado espelha a âncora")
+	else:
+		ok(false, "não achei como criar um inimigo no teste")
+
+## Demo: a primeira noite tem de ser vencível com a vila inicial.
+func test_demo_noite() -> void:
+	Game.demo = true
+	Game.world_data = {}
+	await new_world()
+	world.time_left = 12.0
+	world.step(0.05)
+	run(11.5)
+	var report: Dictionary = await run_night(200.0)
+	print("demo onda 1: ", report)
+	ok(not report.is_empty() and report.victory, "demo: vence a primeira noite")
+	Game.demo = false
+
+## Montaria com as folhas novas do pacote.
+func test_montaria() -> void:
+	await new_world()
+	var h: Unit = world.units.hero
+	Game.riding = true
+	for look in [2, 1, 0, 17]:
+		Game.look = HeroClass.clean({"visual": look})
+		h.dress_hero()
+		for tier in 3:
+			Game.mount = tier + 1
+			h.moving = true
+			h.facing = Iso.to_grid(Vector2(1, 0.2))
+			for k in 4:
+				h.position += Vector2(2, 0)
+				h.animate(0.03)
+			var kind: String = Unit.MOUNT_SHEETS[tier]
+			var want := "explorer_%02d_on_%s_walk" % [look, kind]
+			ok(h.saddle != null and h.saddle.visible and h.saddle.texture == Db.tex("anim/units/" + want), "aparência %d monta com %s" % [look, want])
+			ok(not h.steed.visible, "montaria antiga escondida (%s)" % kind)
+			ok(h.sprite.self_modulate.a == 0.0, "corpo antigo escondido montado (%d)" % look)
+			h.moving = false
+			h.animate(0.03)
+			var rest := "explorer_%02d_on_%s_idle" % [look, kind]
+			ok(h.saddle.visible and h.saddle.texture == Db.tex("anim/units/" + rest), "parado montado usa %s" % rest)
+	Game.riding = false
+	h.animate(0.03)
+	ok(not h.saddle.visible, "desmontado: folha da montaria some")
+	Game.mount = 0
+
+## HUD recolhível: cada painel, o atalho de todos e o estado salvo.
+func test_hud() -> void:
+	var main: Node = load("res://scenes/main.tscn").instantiate()
+	add_child(main)
+	await get_tree().process_frame
+	Game.look = HeroClass.clean({"name": "Lia"})
+	main.start_game(false)
+	await get_tree().process_frame
+	var hud: Hud = main.ui.hud
+	Game.settings.hud_folded = []
+	hud._apply_folds()
+	ok(hud.clock_controls.visible and hud.task_body.visible and hud.mini_map.visible, "tudo aberto no começo")
+	hud.set_folded("clock", true)
+	ok(not hud.clock_controls.visible and hud.clock_panel.visible, "relógio recolhe só os botões")
+	ok("clock" in Game.settings.hud_folded, "estado vai para as configurações")
+	hud.toggle_all_folds()
+	ok(not hud.task_body.visible and not hud.mini_map.visible and hud.menu_buttons[0][0].text == "", "U recolhe todos")
+	hud.toggle_all_folds()
+	ok(hud.task_body.visible and hud.mini_map.visible and hud.menu_buttons[0][0].text != "" and Game.settings.hud_folded.is_empty(), "U abre todos")
+	main.queue_free()
+	await get_tree().process_frame
+
+## 0.8: raridade, garantia, elites, noites-surpresa, bênção, santuários, sonhos e final.
+func test_v08() -> void:
+	await new_world()
+	# raridade: 20000 peças comuns de onda 1
+	var seen := [0, 0, 0, 0]
+	Game.gear_pity = 0
+	for i in 20000:
+		seen[int(Gear.roll(1.0).rarity)] += 1
+	print("raridade onda 1: ", seen)
+	ok(seen[3] < 200 and seen[2] < 1000 and seen[1] < 3200, "itens bons são raros (lendário <1%, épico <5%)")
+	Game.gear_pity = Gear.PITY - 1
+	var forced := Gear.roll(0.0)
+	ok(int(forced.rarity) >= 2 and Game.gear_pity == 0, "garantia: Épico depois de %d peças" % Gear.PITY)
+	ok(int(Gear.roll(0.0, 1).rarity) >= 1, "chefe garante pelo menos Raro")
+	ok(Loot.GEAR_CHANCE < 0.02, "monstros largam equipamento com menos frequência")
+	# elite
+	var e: Enemy = world.enemies.spawn("orc", Iso.to_screen(world.villages.capital().hall.center()) + Vector2(80, 0))
+	var base_hp := e.hp_max
+	e.make_elite()
+	ok(e.elite and is_equal_approx(e.hp_max, base_hp * Enemy.ELITE_HP), "elite tem vida extra")
+	var elites0 := Game.elites
+	var gear0: int = world.loot.drops.filter(func(d): return not d.gear.is_empty()).size()
+	world.enemies.hit(e, 999999.0, "physical", true)
+	ok(Game.elites == elites0 + 1, "elite abatido conta")
+	ok(world.loot.drops.filter(func(d): return not d.gear.is_empty()).size() > gear0, "elite larga equipamento")
+	var fresh: Enemy = world.enemies.spawn("orc", Iso.to_screen(world.villages.capital().hall.center()) + Vector2(80, 0))
+	ok(not fresh.elite and fresh.sprite.self_modulate == Color.WHITE, "inimigo reaproveitado volta a ser comum")
+	world.enemies.release(fresh)
+	# noites-surpresa
+	var kinds := {}
+	for w in range(4, 120):
+		for m in WaveManager.make_plan(w).mods:
+			kinds[m] = true
+			if m == "redmoon":
+				ok(WaveManager.make_plan(w).sides.size() == 1, "Lua Vermelha vem por um lado só (onda %d)" % w)
+				break
+	ok(kinds.has("calm") and kinds.has("redmoon") and kinds.has("embers"), "noites-surpresa aparecem: %s" % str(kinds.keys()))
+	var a: Array = WaveManager.make_plan(13).mods
+	ok(a == WaveManager.make_plan(13).mods, "presságio é o mesmo dentro da partida (a tela de preparação acerta)")
+	var nb := WaveManager.next_boss(3)
+	ok(nb[0] == 2 and Db.enemies[nb[1]].boss, "contador de chefe: 2 noites")
+	# santuários
+	ok(world.shrines.cells.size() == 6, "seis santuários no mapa")
+	var g0 := Game.stats.talents.total("gather")
+	world.shrines.use(0)
+	ok(world.shrines.guards_left(0) > 0, "despertar solta guardiões")
+	world.shrines.use(0)
+	ok(not Shrines.is_lit(0), "não acende com guardiões vivos")
+	for x in world.enemies.active.duplicate():
+		if x.camp == Shrines.CAMP:
+			world.enemies.hit(x, 999999.0, "physical", true)
+	world.shrines.use(0)
+	ok(Shrines.is_lit(0) and Game.stats.talents.total("gather") > g0, "santuário aceso dá bônus permanente")
+	var d := Game.to_dict()
+	Game.from_dict(d)
+	ok(Game.shrines == [0], "santuários vão para o save")
+	# sonhos e final
+	Game.dreams = []
+	ok(Shrines.dream_for(5) == 0 and Shrines.dream_for(5) == -1 and Shrines.dream_for(7) == -1, "um sonho a cada 5 noites, sem repetir")
+	Game.shrines = [0, 1, 2, 3, 4, 5]
+	Game.best_wave = 50
+	ok(Shrines.finale_ready(), "seis santuários e a noite 50: a Brasa vai ao Farol")
+	Game.shrines = []
+	Game.best_wave = 0
+	ok(Game.all_milestones().size() >= 35, "marcos até a noite 100")
+	ok(not Panels.omens().is_empty(), "gancho do amanhecer tem linhas")

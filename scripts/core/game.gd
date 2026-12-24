@@ -7,6 +7,16 @@ var stock: ResourceStock
 var inventory: Inventory
 var stats: PlayerStats
 var saver := SaveManager.new()
+## Versão demo (exportação "Windows Demo", recurso "demo"): um só personagem e partes do jogo travadas.
+var demo := OS.has_feature("demo")
+const DEMO_WAVES := 7 ## noites jogáveis na demo
+const DEMO_HALL := 2 ## nível máximo do Centro da Vila
+const DEMO_LEVEL := 3 ## nível máximo das outras construções
+const DEMO_LOOK := 1 ## única aparência do explorador ("Lenço azul")
+const DEMO_LOCKED := "Só no jogo completo"
+
+func demo_over() -> bool:
+	return demo and wave > DEMO_WAVES
 var wave := 1
 var day := 1
 var best_wave := 0
@@ -27,13 +37,20 @@ var seed_value := 0
 var gear: Array = [] ## equipamentos guardados
 var mount := 0 ## melhor montaria comprada (0 = a pé)
 var riding := false
+## 0.8
+var gear_pity := 0 ## peças seguidas sem Épico (garantia em Gear.PITY)
+var defeats := 0 ## derrotas seguidas na mesma onda (perda em degraus)
+var blessing := false ## Bênção do Templo aceita para a próxima noite
+var elites := 0 ## elites "Marcado pela Brasa" abatidos
+var shrines: Array = [] ## santuários acesos (índice do bioma)
+var dreams: Array = [] ## sonhos da Brasa já contados
 ## Montarias em ordem; cada uma exige a anterior.
 const MOUNTS := [
 	{"name": "Burro", "speed": 1.3, "cost": {"gold": 60}, "level": 2, "hall": 1},
 	{"name": "Cavalo", "speed": 1.6, "cost": {"gold": 220, "food": 80}, "level": 5, "hall": 3},
 	{"name": "Corcel de guerra", "speed": 1.95, "cost": {"gold": 600, "iron": 40}, "level": 9, "hall": 5},
 ]
-var settings := {"day_seconds": 300, "fullscreen": true, "show_hints": true, "edge_pan": true, "zoom": 0, "music": 70, "effects": 80, "mute": false, "hud_size": 2}
+var settings := {"day_seconds": 300, "fullscreen": true, "show_hints": true, "edge_pan": true, "zoom": 0, "music": 70, "effects": 80, "mute": false, "hud_size": 0, "hud_folded": [], "slot": 1}
 ## Tamanhos do HUD nas configurações: [nome, fator sobre a escala automática].
 const HUD_SIZES := [["Pequeno", 0.7], ["Menor", 0.85], ["Normal", 1.0], ["Grande", 1.15]]
 
@@ -53,9 +70,27 @@ const MILESTONES := [
 	{"id": "ask10", "text": "Atender 10 pedidos", "stat": "requests_done", "goal": 10, "reward": {"gold": 200}},
 	{"id": "regions9", "text": "Descobrir as 9 regiões", "stat": "regions", "goal": 9, "reward": {"gold": 300}},
 ]
+## 0.8: marcos de onda a cada 5 noites até a 100 (sem repetir os de 5, 15 e 50), elites e santuários.
+const EXTRA_MILESTONES := [
+	{"id": "elite1", "text": "Abater um Marcado pela Brasa", "stat": "elites", "goal": 1, "reward": {"gold": 60}},
+	{"id": "elite10", "text": "Abater 10 Marcados pela Brasa", "stat": "elites", "goal": 10, "reward": {"gold": 300, "iron": 40}},
+	{"id": "kills1000", "text": "Derrotar 1000 inimigos", "stat": "kills", "goal": 1000, "reward": {"gold": 400}},
+	{"id": "boss5", "text": "Derrotar 5 chefes", "stat": "bosses_killed", "goal": 5, "reward": {"gold": 300, "iron": 50}},
+	{"id": "boss10", "text": "Derrotar 10 chefes", "stat": "bosses_killed", "goal": 10, "reward": {"gold": 700}},
+	{"id": "shrine6", "text": "Acender os seis santuários", "stat": "shrine_count", "goal": 6, "reward": {"gold": 600}},
+	{"id": "level20", "text": "Herói nível 20", "stat": "level", "goal": 20, "reward": {"gold": 400}},
+]
+
+func all_milestones() -> Array:
+	var out: Array = MILESTONES + EXTRA_MILESTONES
+	for w in range(10, 101, 5):
+		if not w in [15, 50]:
+			out.append({"id": "wave%d" % w, "text": "Sobreviver a %d ondas" % w, "stat": "best_wave", "goal": w, "reward": {"gold": 30 + w * 8}})
+	return out
 
 func _enter_tree() -> void:
 	_load_settings()
+	saver.use(int(settings.slot))
 	new_state()
 
 func new_state() -> void:
@@ -82,9 +117,17 @@ func new_state() -> void:
 	gear = []
 	mount = 0
 	riding = false
+	gear_pity = 0
+	defeats = 0
+	blessing = false
+	elites = 0
+	shrines = []
+	dreams = []
 
 ## Motivo para não comprar a próxima montaria, ou "".
 func mount_error(hall: int) -> String:
+	if demo and mount >= 1:
+		return DEMO_LOCKED
 	if mount >= MOUNTS.size():
 		return "Você já tem a melhor montaria"
 	var m: Dictionary = MOUNTS[mount]
@@ -116,10 +159,12 @@ func set_seed_text(text: String) -> void:
 func stat_value(name: String) -> int:
 	if name == "regions":
 		return regions_found.size()
+	if name == "shrine_count":
+		return shrines.size()
 	return stats.level if name == "level" else int(get(name))
 
 func check_milestones() -> void:
-	for m in MILESTONES:
+	for m in all_milestones():
 		if not milestones.has(m.id) and stat_value(m.stat) >= m.goal:
 			milestones.append(m.id)
 			for k in m.reward:
@@ -129,7 +174,8 @@ func check_milestones() -> void:
 func to_dict() -> Dictionary:
 	return {"stock": stock.to_dict(), "inventory": inventory.to_array(), "stats": stats.to_dict(), "wave": wave, "day": day,
 		"best_wave": best_wave, "kills": kills, "bosses_killed": bosses_killed, "milestones": milestones, "look": look, "villages_founded": villages_founded,
-		"population_record": population_record, "fish_caught": fish_caught, "best_stage": best_stage, "requests_done": requests_done, "regions": regions_found, "world": world_data, "seed": seed_value, "gear": gear, "mount": mount, "riding": riding, "tasks": tasks_done}
+		"population_record": population_record, "fish_caught": fish_caught, "best_stage": best_stage, "requests_done": requests_done, "regions": regions_found, "world": world_data, "seed": seed_value, "gear": gear, "mount": mount, "riding": riding, "tasks": tasks_done,
+		"pity": gear_pity, "defeats": defeats, "blessing": blessing, "elites": elites, "shrines": shrines, "dreams": dreams}
 
 func from_dict(d: Dictionary) -> void:
 	new_state()
@@ -157,6 +203,12 @@ func from_dict(d: Dictionary) -> void:
 	riding = bool(d.get("riding", false)) and mount > 0
 	gear = d.get("gear", []).map(func(g): return Gear.fix(g)).filter(func(g): return not g.is_empty())
 	seed_value = int(d.get("seed", MapGenerator.LEGACY_SEED))
+	gear_pity = int(d.get("pity", 0))
+	defeats = int(d.get("defeats", 0))
+	blessing = bool(d.get("blessing", false))
+	elites = int(d.get("elites", 0))
+	shrines = Array(d.get("shrines", [])).map(func(x): return int(x))
+	dreams = Array(d.get("dreams", [])).map(func(x): return int(x))
 
 func load_game() -> bool:
 	var d := saver.read()

@@ -1,0 +1,2018 @@
+{
+ "black_knight_walk": {
+  "w": 230.0,
+  "h": 202.0,
+  "x": 100.0,
+  "y": 198.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 0.0,
+  "origem": "cavaleiro_sombrio_andando"
+ },
+ "black_knight_attack": {
+  "w": 358.0,
+  "h": 298.0,
+  "x": 181.0,
+  "y": 276.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 6.0,
+  "origem": "cavaleiro_sombrio_ataque"
+ },
+ "dragon_walk": {
+  "w": 436.0,
+  "h": 243.0,
+  "x": 228.0,
+  "y": 235.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 7.0,
+  "origem": "dragao_andando"
+ },
+ "dragon_attack": {
+  "w": 574.0,
+  "h": 301.0,
+  "x": 231.0,
+  "y": 269.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 3.0,
+  "origem": "dragao_ataque"
+ },
+ "elder_golem_walk": {
+  "w": 347.0,
+  "h": 221.0,
+  "x": 177.0,
+  "y": 217.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 19.0,
+  "origem": "golem_ancestral_andando"
+ },
+ "elder_golem_attack": {
+  "w": 468.0,
+  "h": 392.0,
+  "x": 230.0,
+  "y": 336.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 3.0,
+  "origem": "golem_ancestral_ataque"
+ },
+ "lich_walk": {
+  "w": 293.0,
+  "h": 244.0,
+  "x": 144.0,
+  "y": 237.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 18.0,
+  "origem": "lich_andando"
+ },
+ "lich_attack": {
+  "w": 470.0,
+  "h": 280.0,
+  "x": 147.0,
+  "y": 275.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 8.0,
+  "origem": "lich_ataque"
+ },
+ "slime_king_walk": {
+  "w": 230.0,
+  "h": 236.0,
+  "x": 128.0,
+  "y": 206.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 9.0,
+  "origem": "rei_slime_andando"
+ },
+ "slime_king_attack": {
+  "w": 380.0,
+  "h": 326.0,
+  "x": 202.0,
+  "y": 268.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 8.0,
+  "origem": "rei_slime_ataque"
+ },
+ "spider_queen_walk": {
+  "w": 188.0,
+  "h": 182.0,
+  "x": 66.0,
+  "y": 176.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 17.0,
+  "origem": "rainha_aranha_andando"
+ },
+ "spider_queen_attack": {
+  "w": 294.0,
+  "h": 198.0,
+  "x": 60.0,
+  "y": 168.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 4.0,
+  "origem": "rainha_aranha_ataque"
+ },
+ "ancient_ent_walk": {
+  "w": 174.0,
+  "h": 226.0,
+  "x": 88.0,
+  "y": 222.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 4.0,
+  "origem": "ent_anciao_andando"
+ },
+ "ancient_ent_attack": {
+  "w": 184.0,
+  "h": 342.0,
+  "x": 98.0,
+  "y": 280.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 3.0,
+  "origem": "ent_anciao_ataque"
+ },
+ "hydra_walk": {
+  "w": 258.0,
+  "h": 218.0,
+  "x": 127.0,
+  "y": 214.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 18.0,
+  "origem": "hidra_andando"
+ },
+ "hydra_attack": {
+  "w": 390.0,
+  "h": 320.0,
+  "x": 127.0,
+  "y": 226.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 0.0,
+  "origem": "hidra_ataque"
+ },
+ "infernal_minotaur_walk": {
+  "w": 164.0,
+  "h": 190.0,
+  "x": 88.0,
+  "y": 184.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 20.0,
+  "origem": "minotauro_infernal_andando"
+ },
+ "infernal_minotaur_attack": {
+  "w": 184.0,
+  "h": 360.0,
+  "x": 80.0,
+  "y": 272.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 8.0,
+  "origem": "minotauro_infernal_ataque"
+ },
+ "frost_titan_walk": {
+  "w": 204.0,
+  "h": 244.0,
+  "x": 105.0,
+  "y": 232.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 9.0,
+  "origem": "tita_de_gelo_andando"
+ },
+ "frost_titan_attack": {
+  "w": 308.0,
+  "h": 308.0,
+  "x": 109.0,
+  "y": 232.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 4.0,
+  "origem": "tita_de_gelo_ataque"
+ },
+ "explorer_walk": {
+  "w": 64.0,
+  "h": 92.0,
+  "x": 32.0,
+  "y": 87.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 0.0,
+  "origem": "heroi"
+ },
+ "villager_fazendeiro_walk": {
+  "w": 54.0,
+  "h": 83.0,
+  "x": 27.0,
+  "y": 79.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 1.0,
+  "origem": "morador_1"
+ },
+ "villager_campones_walk": {
+  "w": 54.0,
+  "h": 83.0,
+  "x": 27.0,
+  "y": 79.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 1.0,
+  "origem": "morador_2"
+ },
+ "villager_vaqueiro_walk": {
+  "w": 52.0,
+  "h": 83.0,
+  "x": 26.0,
+  "y": 79.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 1.0,
+  "origem": "morador_3"
+ },
+ "villager_jardineiro_walk": {
+  "w": 54.0,
+  "h": 83.0,
+  "x": 27.0,
+  "y": 79.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 1.0,
+  "origem": "morador_4"
+ },
+ "villager_construtor_walk": {
+  "w": 52.0,
+  "h": 83.0,
+  "x": 26.0,
+  "y": 79.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 1.0,
+  "origem": "morador_5"
+ },
+ "villager_artesao_walk": {
+  "w": 54.0,
+  "h": 83.0,
+  "x": 27.0,
+  "y": 79.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 1.0,
+  "origem": "morador_6"
+ },
+ "villager_minerador_walk": {
+  "w": 50.0,
+  "h": 83.0,
+  "x": 25.0,
+  "y": 79.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 1.0,
+  "origem": "morador_7"
+ },
+ "villager_explorador_walk": {
+  "w": 59.0,
+  "h": 83.0,
+  "x": 29.5,
+  "y": 79.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 1.0,
+  "origem": "morador_8"
+ },
+ "donkey_walk": {
+  "w": 133.0,
+  "h": 130.0,
+  "x": 66.5,
+  "y": 125.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 0.0,
+  "origem": "burro"
+ },
+ "horse_walk": {
+  "w": 133.0,
+  "h": 120.0,
+  "x": 66.5,
+  "y": 115.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 0.0,
+  "origem": "cavalo_laranja"
+ },
+ "warhorse_walk": {
+  "w": 133.0,
+  "h": 120.0,
+  "x": 66.5,
+  "y": 115.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 0.0,
+  "origem": "cavalo_negro"
+ },
+ "explorer_on_donkey_walk": {
+  "w": 133.0,
+  "h": 158.0,
+  "x": 66.5,
+  "y": 153.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 0.0,
+  "origem": "heroi_no_burro"
+ },
+ "explorer_on_horse_walk": {
+  "w": 133.0,
+  "h": 158.0,
+  "x": 66.5,
+  "y": 153.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 0.0,
+  "origem": "heroi_no_cavalo_laranja"
+ },
+ "explorer_on_warhorse_walk": {
+  "w": 133.0,
+  "h": 158.0,
+  "x": 66.5,
+  "y": 153.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 0.0,
+  "origem": "heroi_no_cavalo_negro"
+ },
+ "spider_1_walk": {
+  "w": 136.0,
+  "h": 96.0,
+  "x": 68.0,
+  "y": 90.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 3.0,
+  "origem": "aranha_1"
+ },
+ "spider_2_walk": {
+  "w": 134.0,
+  "h": 92.0,
+  "x": 67.0,
+  "y": 88.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 4.0,
+  "origem": "aranha_2"
+ },
+ "dark_archer_1_walk": {
+  "w": 81.0,
+  "h": 94.0,
+  "x": 40.5,
+  "y": 89.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 6.0,
+  "origem": "arqueiro_1"
+ },
+ "dark_archer_2_walk": {
+  "w": 72.0,
+  "h": 93.0,
+  "x": 36.0,
+  "y": 89.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 18.0,
+  "origem": "arqueiro_2"
+ },
+ "barbarian_1_walk": {
+  "w": 99.0,
+  "h": 96.0,
+  "x": 49.5,
+  "y": 91.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 5.0,
+  "origem": "barbaro_1"
+ },
+ "barbarian_2_walk": {
+  "w": 130.0,
+  "h": 100.0,
+  "x": 65.0,
+  "y": 96.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 4.0,
+  "origem": "barbaro_2"
+ },
+ "demon_1_walk": {
+  "w": 106.0,
+  "h": 96.0,
+  "x": 53.0,
+  "y": 92.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 0.0,
+  "origem": "demonio_1"
+ },
+ "demon_2_walk": {
+  "w": 90.0,
+  "h": 80.0,
+  "x": 45.0,
+  "y": 75.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 0.0,
+  "origem": "demonio_2"
+ },
+ "spectral_1_walk": {
+  "w": 73.0,
+  "h": 90.0,
+  "x": 36.5,
+  "y": 85.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 5.0,
+  "origem": "espectro_1"
+ },
+ "spectral_2_walk": {
+  "w": 76.0,
+  "h": 92.0,
+  "x": 38.0,
+  "y": 88.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 0.0,
+  "origem": "espectro_2"
+ },
+ "skeleton_1_walk": {
+  "w": 86.0,
+  "h": 83.0,
+  "x": 43.0,
+  "y": 79.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 3.0,
+  "origem": "esqueleto_1"
+ },
+ "skeleton_2_walk": {
+  "w": 86.0,
+  "h": 81.0,
+  "x": 43.0,
+  "y": 77.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 3.0,
+  "origem": "esqueleto_2"
+ },
+ "goblin_1_walk": {
+  "w": 64.0,
+  "h": 73.0,
+  "x": 32.0,
+  "y": 69.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 1.0,
+  "origem": "goblin_1"
+ },
+ "goblin_2_walk": {
+  "w": 66.0,
+  "h": 79.0,
+  "x": 33.0,
+  "y": 75.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 1.0,
+  "origem": "goblin_2"
+ },
+ "golem_1_walk": {
+  "w": 123.0,
+  "h": 99.0,
+  "x": 61.5,
+  "y": 95.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 2.0,
+  "origem": "golem_1"
+ },
+ "golem_2_walk": {
+  "w": 110.0,
+  "h": 99.0,
+  "x": 55.0,
+  "y": 95.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 0.0,
+  "origem": "golem_2"
+ },
+ "wolf_1_walk": {
+  "w": 97.0,
+  "h": 79.0,
+  "x": 48.5,
+  "y": 74.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 9.0,
+  "origem": "lobo_1"
+ },
+ "wolf_2_walk": {
+  "w": 107.0,
+  "h": 77.0,
+  "x": 53.5,
+  "y": 72.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 10.0,
+  "origem": "lobo_2"
+ },
+ "dark_mage_1_walk": {
+  "w": 80.0,
+  "h": 87.0,
+  "x": 40.0,
+  "y": 83.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 6.0,
+  "origem": "mago_1"
+ },
+ "dark_mage_2_walk": {
+  "w": 75.0,
+  "h": 87.0,
+  "x": 37.5,
+  "y": 83.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 9.0,
+  "origem": "mago_2"
+ },
+ "bat_1_walk": {
+  "w": 100.0,
+  "h": 61.0,
+  "x": 50.0,
+  "y": 57.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 10.0,
+  "origem": "morcego_1"
+ },
+ "bat_2_walk": {
+  "w": 100.0,
+  "h": 62.0,
+  "x": 50.0,
+  "y": 58.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 0.0,
+  "origem": "morcego_2"
+ },
+ "orc_1_walk": {
+  "w": 88.0,
+  "h": 86.0,
+  "x": 44.0,
+  "y": 82.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 3.0,
+  "origem": "orc_1"
+ },
+ "orc_2_walk": {
+  "w": 116.0,
+  "h": 80.0,
+  "x": 58.0,
+  "y": 76.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 4.0,
+  "origem": "orc_2"
+ },
+ "slime_1_walk": {
+  "w": 72.0,
+  "h": 68.0,
+  "x": 36.0,
+  "y": 64.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 9.0,
+  "origem": "slime_1"
+ },
+ "slime_2_walk": {
+  "w": 59.0,
+  "h": 81.0,
+  "x": 29.5,
+  "y": 77.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 9.0,
+  "origem": "slime_2"
+ },
+ "zombie_1_walk": {
+  "w": 64.0,
+  "h": 87.0,
+  "x": 32.0,
+  "y": 83.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 1.0,
+  "origem": "zumbi_1"
+ },
+ "zombie_2_walk": {
+  "w": 62.0,
+  "h": 83.0,
+  "x": 31.0,
+  "y": 79.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5,
+  "idle": 0.0,
+  "origem": "zumbi_2"
+ },
+ "donkey_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_00_idle": {
+  "w": 88.0,
+  "h": 100.0,
+  "x": 43.0,
+  "y": 93.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_00_on_donkey_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_00_on_donkey_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_00_on_horse_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_00_on_horse_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_00_on_warhorse_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_00_on_warhorse_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_00_walk": {
+  "w": 88.0,
+  "h": 100.0,
+  "x": 43.0,
+  "y": 93.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_01_idle": {
+  "w": 88.0,
+  "h": 100.0,
+  "x": 43.0,
+  "y": 93.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_01_on_donkey_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_01_on_donkey_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_01_on_horse_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_01_on_horse_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_01_on_warhorse_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_01_on_warhorse_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_01_walk": {
+  "w": 88.0,
+  "h": 100.0,
+  "x": 43.0,
+  "y": 93.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_02_idle": {
+  "w": 88.0,
+  "h": 100.0,
+  "x": 43.0,
+  "y": 93.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_02_on_donkey_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_02_on_donkey_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_02_on_horse_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_02_on_horse_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_02_on_warhorse_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_02_on_warhorse_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_02_walk": {
+  "w": 88.0,
+  "h": 100.0,
+  "x": 43.0,
+  "y": 93.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_03_idle": {
+  "w": 88.0,
+  "h": 100.0,
+  "x": 43.0,
+  "y": 93.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_03_on_donkey_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_03_on_donkey_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_03_on_horse_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_03_on_horse_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_03_on_warhorse_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_03_on_warhorse_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_03_walk": {
+  "w": 88.0,
+  "h": 100.0,
+  "x": 43.0,
+  "y": 93.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_04_idle": {
+  "w": 88.0,
+  "h": 100.0,
+  "x": 43.0,
+  "y": 93.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_04_on_donkey_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_04_on_donkey_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_04_on_horse_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_04_on_horse_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_04_on_warhorse_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_04_on_warhorse_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_04_walk": {
+  "w": 88.0,
+  "h": 100.0,
+  "x": 43.0,
+  "y": 93.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_05_idle": {
+  "w": 88.0,
+  "h": 100.0,
+  "x": 43.0,
+  "y": 93.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_05_on_donkey_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_05_on_donkey_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_05_on_horse_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_05_on_horse_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_05_on_warhorse_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_05_on_warhorse_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_05_walk": {
+  "w": 88.0,
+  "h": 100.0,
+  "x": 43.0,
+  "y": 93.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_06_idle": {
+  "w": 88.0,
+  "h": 100.0,
+  "x": 43.0,
+  "y": 93.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_06_on_donkey_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_06_on_donkey_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_06_on_horse_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_06_on_horse_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_06_on_warhorse_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_06_on_warhorse_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_06_walk": {
+  "w": 88.0,
+  "h": 100.0,
+  "x": 43.0,
+  "y": 93.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_07_idle": {
+  "w": 88.0,
+  "h": 100.0,
+  "x": 43.0,
+  "y": 93.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_07_on_donkey_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_07_on_donkey_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_07_on_horse_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_07_on_horse_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_07_on_warhorse_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_07_on_warhorse_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_07_walk": {
+  "w": 88.0,
+  "h": 100.0,
+  "x": 43.0,
+  "y": 93.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_08_idle": {
+  "w": 88.0,
+  "h": 100.0,
+  "x": 43.0,
+  "y": 93.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_08_on_donkey_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_08_on_donkey_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_08_on_horse_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_08_on_horse_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_08_on_warhorse_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_08_on_warhorse_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_08_walk": {
+  "w": 88.0,
+  "h": 100.0,
+  "x": 43.0,
+  "y": 93.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_09_idle": {
+  "w": 88.0,
+  "h": 100.0,
+  "x": 43.0,
+  "y": 93.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_09_on_donkey_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_09_on_donkey_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_09_on_horse_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_09_on_horse_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_09_on_warhorse_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_09_on_warhorse_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_09_walk": {
+  "w": 88.0,
+  "h": 100.0,
+  "x": 43.0,
+  "y": 93.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_10_idle": {
+  "w": 88.0,
+  "h": 100.0,
+  "x": 43.0,
+  "y": 93.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_10_on_donkey_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_10_on_donkey_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_10_on_horse_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_10_on_horse_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_10_on_warhorse_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_10_on_warhorse_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_10_walk": {
+  "w": 88.0,
+  "h": 100.0,
+  "x": 43.0,
+  "y": 93.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_11_idle": {
+  "w": 88.0,
+  "h": 100.0,
+  "x": 43.0,
+  "y": 93.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_11_on_donkey_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_11_on_donkey_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_11_on_horse_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_11_on_horse_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_11_on_warhorse_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_11_on_warhorse_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_11_walk": {
+  "w": 88.0,
+  "h": 100.0,
+  "x": 43.0,
+  "y": 93.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_12_idle": {
+  "w": 88.0,
+  "h": 100.0,
+  "x": 43.0,
+  "y": 93.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_12_on_donkey_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_12_on_donkey_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_12_on_horse_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_12_on_horse_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_12_on_warhorse_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_12_on_warhorse_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_12_walk": {
+  "w": 88.0,
+  "h": 100.0,
+  "x": 43.0,
+  "y": 93.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_13_idle": {
+  "w": 88.0,
+  "h": 100.0,
+  "x": 43.0,
+  "y": 93.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_13_on_donkey_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_13_on_donkey_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_13_on_horse_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_13_on_horse_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_13_on_warhorse_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_13_on_warhorse_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_13_walk": {
+  "w": 88.0,
+  "h": 100.0,
+  "x": 43.0,
+  "y": 93.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_14_idle": {
+  "w": 88.0,
+  "h": 100.0,
+  "x": 43.0,
+  "y": 93.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_14_on_donkey_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_14_on_donkey_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_14_on_horse_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_14_on_horse_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_14_on_warhorse_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_14_on_warhorse_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_14_walk": {
+  "w": 88.0,
+  "h": 100.0,
+  "x": 43.0,
+  "y": 93.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_15_idle": {
+  "w": 88.0,
+  "h": 100.0,
+  "x": 43.0,
+  "y": 93.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_15_on_donkey_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_15_on_donkey_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_15_on_horse_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_15_on_horse_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_15_on_warhorse_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_15_on_warhorse_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_15_walk": {
+  "w": 88.0,
+  "h": 100.0,
+  "x": 43.0,
+  "y": 93.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_16_idle": {
+  "w": 88.0,
+  "h": 100.0,
+  "x": 43.0,
+  "y": 93.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_16_on_donkey_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_16_on_donkey_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_16_on_horse_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_16_on_horse_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_16_on_warhorse_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_16_on_warhorse_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_16_walk": {
+  "w": 88.0,
+  "h": 100.0,
+  "x": 43.0,
+  "y": 93.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_17_idle": {
+  "w": 88.0,
+  "h": 100.0,
+  "x": 43.0,
+  "y": 93.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_17_on_donkey_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_17_on_donkey_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_17_on_horse_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_17_on_horse_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_17_on_warhorse_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_17_on_warhorse_walk": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "explorer_17_walk": {
+  "w": 88.0,
+  "h": 100.0,
+  "x": 43.0,
+  "y": 93.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "horse_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ },
+ "warhorse_idle": {
+  "w": 168.0,
+  "h": 176.0,
+  "x": 74.0,
+  "y": 164.0,
+  "frames": 24.0,
+  "cols": 6.0,
+  "scale": 0.5
+ }
+}

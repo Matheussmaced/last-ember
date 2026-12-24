@@ -8,6 +8,7 @@ var hp := 1.0
 var progress := 1.0
 var ruined := false
 var cooldown := 0.0
+var winding := false
 var supplied := true
 var village: Village
 var queue: Array = []
@@ -76,6 +77,8 @@ func max_hp() -> float:
 		mult += Game.stats.talents.total("wall_hp")
 	if village:
 		mult += VillageLife.TOUGH[village.stage]
+	if Versus.active and (data.id == "wall" or data.id == "gate"):
+		mult *= 0.55 # 1v1: muro mais fraco
 	return data.base_hp * (1.0 + 0.45 * (level - 1)) * mult
 
 func sprite_id() -> String:
@@ -96,8 +99,7 @@ func refresh() -> void:
 	var glow: bool = Db.scenery[id].lit and working()
 	lit.set_meta("has", glow)
 	if glow:
-		lit.texture = Db.tex("scenery/%s_lit" % id)
-		lit.offset = sprite.offset
+		Db.dress_lit(lit, id)
 	queue_redraw()
 
 ## 0 = dia, 1 = noite.
@@ -130,6 +132,8 @@ func take_damage(amount: float) -> void:
 	if ruined or is_site():
 		return
 	hp -= amount
+	if Versus.active:
+		Versus.damage_number(position + Vector2(0, sprite.offset.y * 0.5), amount, true)
 	sprite.modulate = Color(1.5, 0.75, 0.75)
 	if is_inside_tree():
 		create_tween().tween_property(sprite, "modulate", Color.WHITE, 0.2)

@@ -30,21 +30,29 @@ func tower_stats(b: Building) -> Dictionary:
 		shots_n = 2
 	elif d.id == "mage_tower" and b.level >= 10:
 		shots_n = 3
-	return {"damage": dmg, "interval": interval, "splash": splash, "shots": shots_n, "type": d.damage_type, "tex": d.projectile,
+	var s := {"damage": dmg, "interval": interval, "splash": splash, "shots": shots_n, "type": d.damage_type, "tex": d.projectile,
 		"range": d.attack_range * (1.0 + 0.035 * (b.level - 1) + t.total("tower_range")),
 		"slow": 0.55 if d.id == "mage_tower" and b.level >= 7 else (0.65 if d.id == "frost_tower" and b.level >= 7 else d.slow),
 		"stun": 0.7 if d.id in ["cannon_tower", "ballista_tower"] and b.level >= 7 else (0.6 if d.id == "frost_tower" and b.level >= 10 else 0.0),
 		"burn": dmg * (0.9 if b.level >= 10 else 0.5) if d.id == "fire_tower" else 0.0,
 		"burn_time": 5.0 if b.level >= 4 else 3.0,
 		"pierce": d.id == "ballista_tower" or (d.id == "archer_tower" and b.level >= 7)}
+	Versus.tower_mods(s) # cartas do 1v1 (chuva, fúria, névoa, bênção)
+	return s
 
 func tick(delta: float) -> void:
 	for b in world.buildings.list:
-		if not b.data.is_tower() or not b.working():
+		if not b.data.is_tower() or not b.working() or Versus.tower_blocked(b):
 			continue
 		b.cooldown -= delta
 		if b.cooldown > 0.0:
+			# meio segundo antes do tiro a torre arma o disparo; a flecha sai no quadro 12 da folha
+			if b.cooldown < 0.5 and not b.winding:
+				b.winding = true
+				if not world.enemies.in_radius(b.center(), tower_stats(b).range).is_empty():
+					Db.play_once(b.sprite, b.sprite_id() + "_attack", b.sprite_id(), 24.0, clampi(int((0.5 - b.cooldown) * 24.0), 0, 11))
 			continue
+		b.winding = false
 		var s := tower_stats(b)
 		var targets: Array = world.enemies.in_radius(b.center(), s.range)
 		if b.data.id == "cannon_tower":
@@ -53,10 +61,21 @@ func tick(delta: float) -> void:
 			b.cooldown = 0.15
 			continue
 		b.cooldown = s.interval
+		if not b.sprite.has_meta("play"):
+			Db.play_once(b.sprite, b.sprite_id() + "_attack", b.sprite_id(), 24.0, 12)
 		var hall := b.village.center()
 		targets.sort_custom(func(a, c): return a.grid_pos.distance_squared_to(hall) < c.grid_pos.distance_squared_to(hall))
 		for i in s.shots:
 			shoot(b.position + Vector2(index_offset(i), b.sprite.offset.y + 34.0), targets[i % targets.size()], s)
+			if Versus.active: # 1v1: o monstro atingido vai atrás da torre que atirou nele
+				var t: Enemy = targets[i % targets.size()]
+				if t.camp < 0 and not t.data.flying:
+					t.set_meta("aggro_b", b)
+					t.set_meta("aggro_b_until", Time.get_ticks_msec() + 5000)
+	tick_shots(delta)
+
+## Move os projéteis (no 1v1 quem ataca só roda esta parte, com os tiros que vêm de quem defende).
+func tick_shots(delta: float) -> void:
 	for i in range(shots.size() - 1, -1, -1):
 		var p: Dictionary = shots[i]
 		p.t += delta / p.duration
@@ -94,6 +113,7 @@ func _launch(from: Vector2, to: Vector2, tex: String, duration: float, arc: floa
 	node.visible = true
 	var p := {"node": node, "from": from, "to": to, "at": Iso.to_grid(to), "target": target, "t": 0.0, "tex": tex, "duration": duration, "arc": arc, "done": done}
 	shots.append(p)
+	Versus.on_shot(from, to, tex, duration, arc)
 	return p
 
 func shoot(from: Vector2, target: Enemy, s: Dictionary) -> void:
@@ -101,6 +121,11 @@ func shoot(from: Vector2, target: Enemy, s: Dictionary) -> void:
 	var heavy: bool = s.tex == "ball"
 	var p := _launch(from, target.position, s.tex, 0.5 if heavy else 0.28, 40.0 if heavy else 8.0, target, _impact)
 	p.stats = s
+
+## Projétil vindo da rede (1v1): só aparência, sem alvo.
+func visual_arc(from: Vector2, to: Vector2, tex: String, duration: float, arc: float) -> void:
+	if LOOK.has(tex):
+		_launch(from, to, tex, duration, arc, null, func(_p): pass)
 
 ## Projétil apenas visual (habilidades).
 func visual(from: Vector2, to: Vector2, tex: String, duration: float) -> void:

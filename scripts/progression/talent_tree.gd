@@ -8,7 +8,7 @@ func rank(id: String) -> int:
 	return int(ranks.get(id, 0))
 
 func total(effect: String) -> float:
-	var sum := 0.0
+	var sum := Shrines.bonus(effect) # santuários da Brasa acesos (0.8)
 	for id in ranks:
 		if Db.talents.has(id) and Db.talents[id].effect == effect:
 			sum += Db.talents[id].value * int(ranks[id])

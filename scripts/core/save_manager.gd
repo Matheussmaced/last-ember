@@ -3,7 +3,30 @@ class_name SaveManager
 extends RefCounted
 
 const VERSION := 2
-var path := "user://save.json"
+const SLOTS := 3
+var slot := 1
+var path := slot_path(1)
+
+## O slot 1 é o arquivo de sempre (quem já jogava não perde nada); 2 e 3 são arquivos à parte.
+static func slot_path(i: int) -> String:
+	var base := "user://demo_save" if OS.has_feature("demo") else "user://save"
+	return base + (".json" if i <= 1 else "_%d.json" % i)
+
+func use(i: int) -> void:
+	slot = clampi(i, 1, SLOTS)
+	path = slot_path(slot)
+
+## Lê só para mostrar no menu, sem trocar o slot em uso.
+func peek(i: int) -> Dictionary:
+	var p := slot_path(i)
+	var d := _read_file(p)
+	return d if not d.is_empty() else _read_file(p + ".bak")
+
+func any_exists() -> bool:
+	for i in range(1, SLOTS + 1):
+		if FileAccess.file_exists(slot_path(i)) or FileAccess.file_exists(slot_path(i) + ".bak"):
+			return true
+	return false
 
 func exists() -> bool:
 	return FileAccess.file_exists(path) or FileAccess.file_exists(path + ".bak")

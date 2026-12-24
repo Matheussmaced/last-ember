@@ -508,6 +508,9 @@ func _fight(u: Unit, e: Enemy, delta: float) -> void:
 
 func _strike(u: Unit, e: Enemy) -> void:
 	u.strike = Unit.STRIKE
+	if Versus.active and e.camp < 0: # 1v1: quem bate vira o alvo do monstro
+		e.set_meta("aggro", u)
+		e.set_meta("aggro_until", Time.get_ticks_msec() + 5000)
 	var dmg: float
 	var crit := false
 	if u.champ.is_empty():

@@ -7,13 +7,13 @@ static var draft: Dictionary = {}
 
 const TITLES := {"pause": "Pausa", "help": "Como jogar", "build": "Construções", "inventory": "Mochila", "create": "Crie seu personagem",
 	"character": "Herói", "talents": "Talentos", "map": "Mapa do continente", "village": "Vilas", "craft": "Forja",
-	"prepare": "Próxima noite", "results": "Amanhecer", "settings": "Configurações", "confirm_new": "Novo jogo", "heroes": "Heróis da vila", "upgrade": "Melhoria concluída!", "stable": "Montarias"}
+	"prepare": "Próxima noite", "results": "Amanhecer", "settings": "Configurações", "confirm_new": "Novo jogo", "heroes": "Heróis da vila", "upgrade": "Melhoria concluída!", "stable": "Montarias", "demo_end": "Fim da demo", "versus": "Versus 1v1", "versus_info": "Bestiário do 1v1", "guardiao": "Guardião da Brasa", "slots": "Jogos salvos"}
 
 static func create(ui: UIManager, name: String) -> Control:
 	var overlay := Control.new()
 	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	if ui.world == null:
-		overlay.add_child(LoadingScreen.new(false, 7, name == "menu"))
+		overlay.add_child(MenuBackdrop.new(name == "menu"))
 	else:
 		var shade := ColorRect.new()
 		shade.color = Color(0.08, 0.06, 0.12, 0.5)
@@ -52,47 +52,349 @@ static func create(ui: UIManager, name: String) -> Control:
 	return overlay
 
 func _menu(ui: UIManager, overlay: Control) -> void:
-	# botões no centro da metade de baixo, entrando um a um; ao passar o mouse crescem e acendem
+	# cartões de modo na metade de baixo, entrando um a um; o cartão sob o mouse sobe e acende
 	var zone := CenterContainer.new()
 	zone.set_anchors_preset(Control.PRESET_FULL_RECT)
-	zone.anchor_top = 0.5
+	zone.anchor_top = 0.55
 	zone.offset_top = 0
+	zone.offset_bottom = -8
 	zone.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	overlay.add_child(zone)
 	var col := UI.column([], 5)
 	zone.add_child(col)
-	var items := []
+	var cards := UI.row([], 8)
+	cards.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_child(cards)
+	# Aventura: o jogo principal, com os slots
+	var last := Game.saver.peek(Game.saver.slot)
+	var hero := ExplorerArt.full(HeroClass.clean(last.get("look", {})) if not last.is_empty() else HeroClass.clean(HeroClass.defaults()))
+	var adv: Array = []
 	if Game.saver.exists():
-		items.append(["Continuar", func(): ui.main.start_game(true, true)])
-	items.append(["Novo jogo", func(): ui.open("confirm_new" if Game.saver.exists() else "create")])
-	items.append(["Como jogar", func(): ui.open("help")])
-	items.append(["Configurações", func(): ui.open("settings")])
-	items.append(["Sair", func(): ui.get_tree().quit()])
-	for i in items.size():
-		var b := UI.button(items[i][0], items[i][1])
+		adv.append(["Continuar", func(): ui.main.start_game(true, true)])
+	adv.append(["Novo jogo", func():
+		slot_mode = "new"
+		ui.open("slots")])
+	if Game.saver.any_exists():
+		adv.append(["Carregar", func():
+			slot_mode = "load"
+			ui.open("slots")])
+	var modes: Array = [["AVENTURA", hero, "Explore, erga a vila e sobreviva às noites.", adv]]
+	modes.append(["GUARDIÃO DA BRASA", Db.tex("scenery/crystal"), "Torres numa estrada fixa, 3 mapas e modo infinito.", [["Jogar", func(): ui.open("guardiao")]]])
+	if not OS.has_feature("demo"):
+		modes.append(["VERSUS 1v1", Db.tex("scenery/archer_tower_lv7"), "Contra um amigo online ou contra o robô.", [["Jogar", func(): ui.open("versus")]]])
+	for i in modes.size():
+		cards.add_child(_mode_card(modes[i], i))
+	# atalhos pequenos embaixo
+	var extra := UI.row([], 6)
+	extra.alignment = BoxContainer.ALIGNMENT_CENTER
+	for it in [["Como jogar", func(): ui.open("help")], ["Configurações", func(): ui.open("settings")], ["Sair", func(): ui.get_tree().quit()]]:
+		var b := UI.button(it[0], it[1])
 		for state in ["normal", "pressed", "focus"]:
-			b.add_theme_stylebox_override(state, UITheme.box("pill", 10, Vector2(14, 6)))
-		b.add_theme_stylebox_override("hover", UITheme.box("btn_hover", 6, Vector2(14, 6)))
+			b.add_theme_stylebox_override(state, UITheme.box("pill", 10, Vector2(12, 4)))
+		b.add_theme_stylebox_override("hover", UITheme.box("btn_hover", 6, Vector2(12, 4)))
 		b.add_theme_color_override("font_color", UITheme.PARCH)
 		b.add_theme_color_override("font_hover_color", UITheme.GOLD)
-		b.custom_minimum_size = Vector2(176, 24)
-		b.modulate.a = 0.0
-		b.scale = Vector2(0.82, 0.82)
-		b.resized.connect(func(): b.pivot_offset = b.size / 2.0)
-		b.tree_entered.connect(func():
-			var tw := b.create_tween().set_parallel(true)
-			tw.tween_property(b, "modulate:a", 1.0, 0.35).set_delay(0.15 + 0.1 * i)
-			tw.tween_property(b, "scale", Vector2.ONE, 0.4).set_delay(0.15 + 0.1 * i).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
-		b.mouse_entered.connect(func(): b.create_tween().tween_property(b, "scale", Vector2(1.08, 1.08), 0.12).set_trans(Tween.TRANS_SINE))
-		b.mouse_exited.connect(func(): b.create_tween().tween_property(b, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_SINE))
-		col.add_child(b)
+		b.custom_minimum_size = Vector2(96, 0)
+		extra.add_child(b)
+	extra.modulate.a = 0.0
+	extra.tree_entered.connect(func(): extra.create_tween().tween_property(extra, "modulate:a", 1.0, 0.4).set_delay(0.5))
+	col.add_child(extra)
 	var v := UI.label("v%s" % ProjectSettings.get_setting("application/config/version"), UITheme.DIM)
 	v.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 6)
 	overlay.add_child(v)
 
+## Um cartão de modo: imagem, nome, uma frase e os botões do modo.
+func _mode_card(m: Array, i: int) -> PanelContainer:
+	var inner := UI.column([], 2)
+	inner.custom_minimum_size = Vector2(118, 0)
+	var name := UI.label(m[0], UITheme.GOLD)
+	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var pic := UI.picture(m[1], 34, 38)
+	pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var text := UI.para(m[2], 118, UITheme.DIM)
+	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	text.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	for c in [pic, name, text]:
+		inner.add_child(c)
+	for a in m[3]:
+		inner.add_child(UI.button(a[0], a[1]))
+	var card := UI.card(inner)
+	card.add_theme_stylebox_override("panel", UITheme.box("panel", 8, Vector2(8, 6)))
+	card.custom_minimum_size.y = 128
+	card.self_modulate = Color(1, 1, 1, 0.92)
+	card.modulate.a = 0.0
+	card.resized.connect(func(): card.pivot_offset = card.size / 2.0)
+	card.tree_entered.connect(func():
+		var tw := card.create_tween().set_parallel(true)
+		tw.tween_property(card, "modulate:a", 1.0, 0.35).set_delay(0.15 + 0.12 * i)
+		card.position.y += 20
+		tw.tween_property(card, "scale", Vector2.ONE, 0.4).from(Vector2(0.85, 0.85)).set_delay(0.15 + 0.12 * i).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
+	card.mouse_entered.connect(func():
+		card.add_theme_stylebox_override("panel", UITheme.box("card_on", 8, Vector2(8, 6)))
+		card.create_tween().tween_property(card, "scale", Vector2(1.05, 1.05), 0.12).set_trans(Tween.TRANS_SINE))
+	card.mouse_exited.connect(func():
+		if card.get_global_rect().has_point(card.get_global_mouse_position()):
+			return
+		card.add_theme_stylebox_override("panel", UITheme.box("panel", 8, Vector2(8, 6)))
+		card.create_tween().tween_property(card, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_SINE))
+	return card
+
+static func quit_game(ui: UIManager) -> void:
+	if Versus.active:
+		Versus.leave()
+	else:
+		ui.main.to_menu()
+
+func _versus(ui: UIManager, box: VBoxContainer) -> void:
+	var V := Versus
+	var sub := UI.para("10 rodadas: cada um defende 5 e ataca 5. Vence quem somar mais pontos.", 420, UITheme.DIM)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(sub)
+	if V.searching:
+		box.add_child(_versus_search(ui))
+	else:
+		box.add_child(UI.row([_versus_quick(ui), _versus_friend(ui), _versus_bot(ui)], 6))
+		var bad: bool = V.status.begins_with("Não") or V.status.begins_with("Sala") or V.status.begins_with("A conexão") or V.status.begins_with("O rival") or V.status.begins_with("Servidor")
+		if bad or V.vs_bot or (V.online and V.room_code == "" and not V.searching):
+			var st := UI.para(V.status, 360, UITheme.BAD if bad else UITheme.GOLD)
+			st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			box.add_child(st)
+	box.add_child(UI.button("Voltar", func():
+		V.leave_net()
+		ui.open("menu")))
+
+func _versus_card(pic: Control, title: String, text: String, parts: Array) -> PanelContainer:
+	var col := UI.column([], 4)
+	col.custom_minimum_size = Vector2(146, 150)
+	var head := CenterContainer.new()
+	head.custom_minimum_size = Vector2(0, 40)
+	head.add_child(pic)
+	col.add_child(head)
+	var t := UI.label(title, UITheme.GOLD)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(t)
+	var d := UI.para(text, 140, UITheme.PARCH)
+	d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(d)
+	var fill := Control.new()
+	fill.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(fill)
+	for c in parts:
+		col.add_child(c)
+	return UI.card(col)
+
+func _versus_quick(ui: UIManager) -> PanelContainer:
+	var go := UI.button("Procurar partida", func():
+		var err := Versus.queue_online_match()
+		if err != "":
+			ui.toast(err)
+		ui.open("versus"), true, "Entra na fila e joga contra o primeiro jogador que também estiver procurando")
+	go.custom_minimum_size.y = 24
+	return _versus_card(UI.picture(Db.tex("scenery/archer_tower_lv7"), 36, 40), "PARTIDA RÁPIDA", "Enfrente quem estiver procurando partida agora.", [go])
+
+func _versus_friend(ui: UIManager) -> PanelContainer:
+	var V := Versus
+	var parts: Array = []
+	var text := "Crie uma sala e mande o código, ou digite o código do seu amigo."
+	if V.online and V.is_host and V.room_code != "":
+		text = "Mande este código para o seu amigo. Esperando ele entrar..."
+		var code := UI.label(V.room_code, UITheme.GOLD, true)
+		code.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		code.add_theme_font_size_override("font_size", 28)
+		parts.append(code)
+		parts.append(UI.row([UI.button("Copiar", func():
+			DisplayServer.clipboard_set(V.room_code)
+			ui.toast("Código copiado!")), UI.button("Cancelar", func():
+			V.leave_net()
+			ui.open("versus"))], 3))
+	else:
+		parts.append(UI.button("Criar sala", func():
+			var err := V.host_online()
+			if err != "":
+				ui.toast(err)))
+		var room := LineEdit.new()
+		room.placeholder_text = "código"
+		room.max_length = 4
+		room.custom_minimum_size.x = 70
+		room.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		room.text = V.last_ip if V.last_ip.length() <= 4 else ""
+		room.text_changed.connect(func(t): V.last_ip = t)
+		var join := func():
+			var err := V.join_online(room.text)
+			if err != "":
+				ui.toast(err)
+		room.text_submitted.connect(func(_t): join.call())
+		parts.append(UI.row([room, UI.button("Entrar", join)], 3))
+	var pic := UI.row([UI.picture(Db.tex("scenery/archer_tower_lv1"), 26, 34), UI.picture(Db.tex("scenery/frost_tower_lv1"), 26, 34)], 2)
+	return _versus_card(pic, "COM UM AMIGO", text, parts)
+
+func _versus_bot(ui: UIManager) -> PanelContainer:
+	var tips := ["Gasta só parte da horda, espalha os monstros e quase não usa cartas. Constrói 1 torre por dia.", "Usa toda a horda num lado e as cotas do dia. Joga cartas de vez em quando.", "Prefere os monstros fortes, concentra e funde. Reergue ruínas, cerca as torres com muros e joga cartas sem parar."]
+	var lv := UI.row([], 2)
+	for i in 3:
+		var level := i
+		var b := UI.button(Versus.BOT_NAMES[i], func():
+			var err := Versus.play_bot(level)
+			if err != "":
+				ui.toast(err), not Versus.vs_bot, tips[i])
+		b.custom_minimum_size.y = 22
+		lv.add_child(b)
+	return _versus_card(UI.monster("skeleton", 36), "CONTRA O ROBÔ", "Treine sozinho, sem internet. Escolha a dificuldade.", [lv])
+
+## Tela da fila: tempo procurando, jogadores conectados e, se ninguém aparecer, a oferta do robô.
+func _versus_search(ui: UIManager) -> PanelContainer:
+	var V := Versus
+	var col := UI.column([], 5)
+	col.custom_minimum_size = Vector2(300, 150)
+	if V.queue_ask:
+		var t := UI.label("NINGUÉM NA FILA AGORA", UITheme.GOLD, true)
+		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(t)
+		var q := UI.para(("Procuramos por %d segundos e nenhum jogador apareceu." % int(V.QUEUE_WAIT) if V.search_t >= 0.0 else "O servidor de partidas não respondeu.") + " Quer jogar contra o robô?", 290, UITheme.PARCH)
+		q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(q)
+		var lv := UI.row([], 3)
+		for i in 3:
+			var level := i
+			lv.add_child(UI.button("Robô " + V.BOT_NAMES[i], func():
+				V.leave_net()
+				var err := V.play_bot(level)
+				if err != "":
+					ui.toast(err)
+				ui.open("versus")))
+		col.add_child(_center(lv))
+		col.add_child(_center(UI.row([UI.button("Continuar procurando", func(): V.keep_searching()), UI.button("Cancelar", func():
+			V.leave_net()
+			ui.open("versus"))], 4)))
+	else:
+		var t := UI.label("PROCURANDO RIVAL" + ".".repeat(1 + int(maxf(0.0, V.search_t)) % 3), UITheme.GOLD, true)
+		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(t)
+		var s := int(maxf(0.0, V.search_t))
+		var line := "Conectando ao servidor... a primeira conexão do dia pode demorar um pouco." if V.search_t < 0.0 else "Na fila há %d:%02d" % [s / 60, s % 60]
+		var l := UI.para(line, 290, UITheme.PARCH)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(l)
+		if V.search_t >= 0.0:
+			var bar := UI.bar(220, "gold")
+			bar.max_value = V.QUEUE_WAIT
+			bar.value = minf(V.search_t, V.QUEUE_WAIT)
+			col.add_child(_center(bar))
+			var n := UI.label("Jogadores conectados agora: %d" % maxi(1, V.queue_online), UITheme.DIM)
+			n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			col.add_child(n)
+		col.add_child(_center(UI.button("Cancelar", func():
+			V.leave_net()
+			ui.open("versus"))))
+	return UI.card(col)
+
+func _center(c: Control) -> CenterContainer:
+	var h := CenterContainer.new()
+	h.add_child(c)
+	return h
+
+## Bestiário do 1v1: figuras e números de todos os monstros (com a força desta rodada) e de todas as torres.
+func _versus_info(ui: UIManager, box: VBoxContainer) -> void:
+	var V := Versus
+	var tabs := UI.row([], 4)
+	for tb in [["monsters", "Monstros"], ["towers", "Torres"]]:
+		var b := UI.button(tb[1], func(): V.best_tab = tb[0]; V.best_pick = "goblin" if tb[0] == "monsters" else "archer_tower"; ui.open("versus_info"))
+		if V.best_tab == tb[0]:
+			b.add_theme_color_override("font_color", UITheme.GOLD)
+		tabs.add_child(b)
+	box.add_child(tabs)
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 3)
+	grid.add_theme_constant_override("v_separation", 3)
+	var detail := UI.column([], 3)
+	detail.custom_minimum_size = Vector2(240, 250)
+	var ids: Array = []
+	if V.best_tab == "monsters":
+		for t in V.TIERS:
+			ids.append_array(V.TIERS[t].ids)
+	else:
+		ids = Db.buildings.values().filter(func(d): return d.is_tower()).map(func(d): return d.id)
+		ids.sort_custom(func(a, b): return int(V.TOWER_UNLOCK.get(a, 9)) < int(V.TOWER_UNLOCK.get(b, 9)))
+	for id in ids:
+		var tex: Texture2D = V.monster_icon(id) if V.best_tab == "monsters" else Db.tex("scenery/%s_lv1" % id)
+		var b := Button.new()
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(50, 50)
+		var on: bool = V.best_pick == id
+		b.add_theme_stylebox_override("normal", UITheme.box("card_on" if on else "card", 4))
+		b.add_theme_stylebox_override("hover", UITheme.box("card_on", 4))
+		b.add_theme_stylebox_override("pressed", UITheme.box("card_on", 4))
+		b.tooltip_text = Db.enemies[id].display_name if V.best_tab == "monsters" else Db.buildings[id].display_name
+		b.pressed.connect(func(): V.best_pick = id; ui.open("versus_info"))
+		var pic := UI.picture(tex, 38)
+		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(pic)
+		pic.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		grid.add_child(b)
+	if V.best_tab == "monsters":
+		detail.add_child(VersusHud.monster_detail(V.best_pick, 236))
+	else:
+		var d: BuildingData = Db.buildings[V.best_pick]
+		var lv := clampi(mini(V.round_i, 5), 1, d.max_level)
+		detail.add_child(UI.row([UI.card(UI.picture(Db.tex("scenery/%s_lv1" % d.id), 56)), UI.label(d.display_name, UITheme.GOLD, true)], 6))
+		detail.add_child(UI.para(V.tower_sheet(d, lv).get_slice("\n", 1) + "\n" + "\n".join(Array(V.tower_sheet(d, lv).split("\n")).slice(2)), 236, UITheme.PARCH))
+		detail.add_child(UI.para("Números no nível %d (o máximo de hoje). Cada nível: +24%% de dano, alcance e cadência um pouco maiores." % lv, 236, UITheme.DIM))
+	box.add_child(UI.row([grid, detail], 12))
+
+static var slot_mode := "new" ## "new": escolher onde criar; "load": escolher qual abrir
+static var slot_pick := 1
+
 func _confirm_new(ui: UIManager, box: VBoxContainer) -> void:
-	box.add_child(UI.para("Começar de novo apaga o salvamento atual.", 220, UITheme.PARCH))
-	box.add_child(UI.row([UI.button("Criar novo personagem", func(): ui.open("create")), UI.button("Voltar", func(): ui.open("menu"))], 6))
+	var d := Game.saver.peek(slot_pick)
+	box.add_child(UI.para("O slot %d já tem o jogo de %s. Começar aqui apaga só este slot; os outros ficam como estão." % [slot_pick, _slot_name(d)], 240, UITheme.PARCH))
+	box.add_child(UI.row([UI.button("Apagar e criar", func(): _pick_slot(ui, slot_pick, "create")), UI.button("Voltar", func(): ui.open("slots"))], 6))
+
+func _slot_name(d: Dictionary) -> String:
+	var look: Dictionary = d.get("look", {})
+	var n := String(look.get("name", "")).strip_edges()
+	return n if n != "" else "Explorador"
+
+func _pick_slot(ui: UIManager, i: int, next: String) -> void:
+	Game.saver.use(i)
+	Game.settings.slot = i
+	Game.save_settings()
+	if next == "load":
+		ui.main.start_game(true, true)
+	else:
+		ui.open(next)
+
+## Três slots: cada um mostra herói, nível, dia e onda; novo jogo num slot ocupado pede confirmação.
+func _slots(ui: UIManager, box: VBoxContainer) -> void:
+	box.add_child(UI.para("Escolha onde começar o novo jogo." if slot_mode == "new" else "Escolha qual jogo continuar.", 300, UITheme.DIM))
+	var row := UI.row([], 8)
+	for i in range(1, SaveManager.SLOTS + 1):
+		var k := i
+		var d := Game.saver.peek(i)
+		var col := UI.column([UI.label("Slot %d" % i, UITheme.GOLD, true)], 4)
+		col.custom_minimum_size = Vector2(150, 0)
+		if d.is_empty():
+			col.add_child(UI.picture(Db.tex("scenery/crystal"), 48, 64))
+			col.add_child(UI.label("Vazio", UITheme.DIM))
+			if slot_mode == "new":
+				col.add_child(UI.button("Criar aqui", func(): _pick_slot(ui, k, "create")))
+		else:
+			var st: Dictionary = d.get("stats", {})
+			col.add_child(UI.picture(ExplorerArt.full(HeroClass.clean(d.get("look", {}))), 48, 64))
+			col.add_child(UI.label(_slot_name(d), UITheme.PARCH))
+			col.add_child(UI.label("Nível %d · Dia %d" % [int(st.get("level", 1)), int(d.get("day", 1))], UITheme.DIM))
+			col.add_child(UI.label("Melhor onda: %d" % int(d.get("best_wave", 0)), UITheme.DIM))
+			if slot_mode == "new":
+				col.add_child(UI.button("Substituir", func():
+					slot_pick = k
+					ui.open("confirm_new")))
+			else:
+				col.add_child(UI.button("Continuar", func(): _pick_slot(ui, k, "load")))
+		if i == Game.saver.slot and not d.is_empty():
+			col.add_child(UI.label("último jogado", UITheme.GOLD))
+		row.add_child(UI.card(col))
+	box.add_child(row)
+	box.add_child(UI.button("Voltar", func(): ui.open("menu")))
 
 func _create(ui: UIManager, box: VBoxContainer) -> void:
 	if draft.is_empty():
@@ -100,6 +402,8 @@ func _create(ui: UIManager, box: VBoxContainer) -> void:
 	var set_key := func(key: String, v):
 		draft[key] = v
 		ui.open("create")
+	if Game.demo:
+		draft.visual = Game.DEMO_LOOK
 	var chosen := HeroClass.clean(draft)
 	var preview := UI.card(UI.column([UI.picture(ExplorerArt.full(chosen), 144, 176), UI.label(ExplorerArt.LOOKS[ExplorerArt.index(chosen)], UITheme.GOLD)], 4))
 	var name_edit := LineEdit.new()
@@ -124,7 +428,11 @@ func _create(ui: UIManager, box: VBoxContainer) -> void:
 		b.add_theme_stylebox_override("normal", UITheme.box("btn_hover" if ExplorerArt.index(chosen) == i else "slot", 4, Vector2(2, 2)))
 		b.pressed.connect(func(): set_key.call("visual", pick))
 		grid.add_child(b)
-	right.add_child(UI.column([UI.label("Aparência", UITheme.DIM), grid], 2))
+	if Game.demo:
+		grid.queue_free()
+		right.add_child(UI.para("Demo: uma só aparência de explorador. As outras 17 estão no jogo completo.", 220, UITheme.DIM))
+	else:
+		right.add_child(UI.column([UI.label("Aparência", UITheme.DIM), grid], 2))
 	var seed_edit := LineEdit.new()
 	seed_edit.placeholder_text = "vazio = aleatória"
 	seed_edit.text = ui.main.seed_text
@@ -165,7 +473,7 @@ func _swatch(c: String, on: bool, action: Callable) -> Button:
 
 func _pause(ui: UIManager, box: VBoxContainer) -> void:
 	for it in [["Continuar", func(): ui.close(), true], ["Salvar", func(): ui.toast("Jogo salvo." if ui.world.save_game() else "Falha ao salvar."), not ui.world.is_night],
-		["Como jogar", func(): ui.open("help"), true], ["Configurações", func(): ui.open("settings"), true], ["Menu principal", func(): ui.main.to_menu(), true]]:
+		["Como jogar", func(): ui.open("help"), true], ["Configurações", func(): ui.open("settings"), true], ["Sair do 1v1" if Versus.active else "Menu principal", func(): Panels.quit_game(ui), true]]:
 		var b := UI.button(it[0], it[1], it[2], "À noite não dá para salvar." if not it[2] else "")
 		b.custom_minimum_size.x = 150
 		box.add_child(b)
@@ -183,7 +491,8 @@ func _help(_ui: UIManager, box: VBoxContainer) -> void:
 		["i_moon", "De dia, colete e construa. À noite os monstros atacam e os moradores se abrigam nas casas."],
 		["i_map", "Explore o continente. Longe de casa, construa outro Centro da Vila para fundar uma nova vila."],
 		["i_sword", "No Quartel treine tropas. Ctrl+1 a 9 cria um grupo; 1 a 9 seleciona."],
-		["i_menu", "Câmera: setas, botão do meio ou bordas da tela. Roda do mouse: zoom. Espaço: voltar ao herói."]]:
+		["i_menu", "Câmera: setas, botão do meio ou bordas da tela. Roda do mouse: zoom. Espaço: voltar ao herói."],
+		["i_menu", "HUD: o botão - em cada painel (menu, relógio, tarefa e minimapa) recolhe aquele painel; U recolhe ou abre todos de uma vez."]]:
 		box.add_child(UI.row([UI.icon("ui/" + it[0], 12), UI.para(it[1], 470, UITheme.PARCH)], 8))
 
 func _settings(ui: UIManager, box: VBoxContainer) -> void:
@@ -230,7 +539,7 @@ func _settings(ui: UIManager, box: VBoxContainer) -> void:
 			Game.save_settings()
 			ui.main.apply_scale()
 			ui.open("settings"), true, "Tamanho dos botões e painéis")
-		if int(Game.settings.get("hud_size", 2)) == idx:
+		if int(Game.settings.get("hud_size", 0)) == idx:
 			sb.add_theme_stylebox_override("normal", UITheme.box("btn_hover", 6, Vector2(8, 2)))
 		sizes.add_child(sb)
 	var size_title := UI.label("Tamanho do HUD")
@@ -256,6 +565,9 @@ func _build(ui: UIManager, box: VBoxContainer) -> void:
 	grid.add_theme_constant_override("h_separation", 4)
 	grid.add_theme_constant_override("v_separation", 4)
 	var list: Array = Db.buildings.values()
+	if Versus.defending():
+		list = list.filter(func(d): return Versus.quota_kind(d) != "")
+		box.add_child(UI.label("1v1: obras prontas na hora. Hoje restam %d torre(s), %d muro(s)/portão(ões) e %d melhoria(s)." % [Versus.quota_left("tower"), Versus.quota_left("wall"), Versus.quota_left("upgrade")], UITheme.GOLD))
 	list.sort_custom(func(a, b): return a.order < b.order)
 	for d in list:
 		var id: String = d.id
@@ -270,6 +582,8 @@ func _build(ui: UIManager, box: VBoxContainer) -> void:
 		b.add_theme_stylebox_override("hover", UITheme.box("card_on", 4))
 		b.add_theme_stylebox_override("disabled", UITheme.box("card", 4))
 		b.tooltip_text = d.description + ("\n" + lock if lock != "" else "")
+		if Versus.active and d.is_tower():
+			b.tooltip_text = Versus.tower_sheet(d, 1) + ("\n" + lock if lock != "" else "")
 		var pic := UI.picture(Db.tex("scenery/%s_%s" % [id, "lv1" if d.is_tower() else "0"]), 90, 32)
 		pic.modulate = Color.WHITE if lock == "" else Color(0.45, 0.45, 0.5)
 		var title := UI.label("Nova vila" if id == "town_hall" else d.display_name, UITheme.GOLD if ok else UITheme.PARCH)
@@ -371,11 +685,15 @@ func _map(ui: UIManager, box: VBoxContainer) -> void:
 			if w.map.pois[k].region == i:
 				total += 1
 				done += 1 if w.exploration.claimed.has(k) else 0
-		found.add_child(UI.label("%s  %d/%d" % [ui.world.map.region_name(i), done, total] if known else "???", UITheme.PARCH if known else Color("7a7482")))
+		var sk := Shrines.REGIONS.find(i)
+		var flame := ("  *" if Shrines.is_lit(sk) else "  o") if sk >= 0 and known else ""
+		found.add_child(UI.label("%s  %d/%d%s" % [ui.world.map.region_name(i), done, total, flame] if known else "???", UITheme.PARCH if known else Color("7a7482")))
+	found.add_child(UI.label("Santuários da Brasa: %d de 6" % Game.shrines.size(), UITheme.GOLD))
+	found.add_child(UI.para("o apagado   * aceso", 150, UITheme.DIM))
 	var map := Minimap.new(w, Vector2(400, 200), true)
 	map.process_mode = Node.PROCESS_MODE_ALWAYS
 	box.add_child(UI.row([map, found], 8))
-	box.add_child(UI.label("Dourado: vilas   Rosa: locais a investigar   Clique para levar a câmera", UITheme.DIM))
+	box.add_child(UI.label("Dourado: vilas   Rosa: locais a investigar   Azul: santuário apagado   Laranja: aceso   Clique para levar a câmera", UITheme.DIM))
 
 static var tab := "Progresso"
 static var shown := 0
@@ -507,9 +825,13 @@ func _milestones(box: VBoxContainer) -> void:
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 14)
-	for m in Game.MILESTONES:
-		var done: bool = Game.milestones.has(m.id)
-		grid.add_child(UI.label("%s  %d/%d" % [m.text, mini(Game.stat_value(m.stat), m.goal), m.goal], UITheme.GOOD if done else UITheme.PARCH))
+	# 0.8: são mais de 40; mostra os mais próximos de concluir e a contagem
+	var all := Game.all_milestones()
+	var open := all.filter(func(m): return not Game.milestones.has(m.id))
+	open.sort_custom(func(a, b): return float(Game.stat_value(a.stat)) / a.goal > float(Game.stat_value(b.stat)) / b.goal)
+	box.add_child(UI.label("Marcos concluídos: %d de %d" % [all.size() - open.size(), all.size()], UITheme.GOLD))
+	for m in open.slice(0, 14):
+		grid.add_child(UI.label("%s  %d/%d" % [m.text, mini(Game.stat_value(m.stat), m.goal), m.goal], UITheme.PARCH))
 	box.add_child(UI.card(grid))
 
 func _craft(ui: UIManager, box: VBoxContainer) -> void:
@@ -554,6 +876,12 @@ func _prepare(ui: UIManager, box: VBoxContainer) -> void:
 		if not ui.world.routes.visible: ui.toggle_routes(), true, "", "ui/i_map")
 	show.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	box.add_child(show)
+	if Game.defeats >= 2:
+		var bless := UI.button("Bênção do Templo: %s" % ("aceita" if Game.blessing else "aceitar"), func():
+			Game.blessing = not Game.blessing
+			ui.open("prepare"), true, "Monstros com 15%% menos vida nesta noite, mas a recompensa cai pela metade. Disponível depois de %d derrotas seguidas." % Game.defeats, "ui/i_up")
+		bless.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		box.add_child(bless)
 	var go := UI.button("Soar o sino e anoitecer", func():
 		ui.close()
 		ui.world.start_night(), not ui.world.is_night, "", "ui/i_bell")
@@ -574,7 +902,22 @@ func _results(ui: UIManager, box: VBoxContainer) -> void:
 		gain.add_child(UI.label("+%d XP" % r.xp, UITheme.GOOD))
 		box.add_child(gain)
 	else:
-		box.add_child(UI.para("Você perdeu 30% do estoque e a onda vai se repetir. Herói, níveis, moradores e construções continuam com você.", 280, UITheme.PARCH))
+		var loss := int(round(float(r.get("loss", 0.15)) * 100.0))
+		var next_loss := int(round(World.DEFEAT_LOSS[mini(Game.defeats, World.DEFEAT_LOSS.size() - 1)] * 100.0))
+		box.add_child(UI.para("Você perdeu %d%% do estoque e a onda vai se repetir. Herói, níveis, moradores e construções continuam com você. Se cair de novo, a perda será de %d%%." % [loss, next_loss], 280, UITheme.PARCH))
+		if Game.defeats >= 2:
+			box.add_child(UI.para("A Bênção do Templo está disponível na tela da próxima noite.", 280, UITheme.GOOD))
+	if r.get("blessed", false):
+		box.add_child(UI.label("Bênção do Templo: recompensa pela metade.", UITheme.DIM))
+	if r.has("dream"):
+		box.add_child(UI.card(UI.column([UI.label("Sonho da Brasa (%d de %d)" % [int(r.dream) + 1, Shrines.DREAMS.size()], UITheme.GOLD), UI.para(Shrines.DREAMS[int(r.dream)], 280, UITheme.PARCH)], 2)))
+	if r.get("finale", false):
+		box.add_child(UI.card(UI.column([UI.label("A Brasa chegou ao Farol!", UITheme.GOLD), UI.para("Com as seis chamas acesas, o Farol de pedra negra arde outra vez e a Noite recua. A vigília continua: as noites seguem, cada vez mais duras, para quem quiser ir além.", 280, UITheme.PARCH)], 2)))
+	# gancho: o que vem a seguir
+	var hook := UI.column([UI.label("Amanhã", UITheme.GOLD)], 1)
+	for line in omens():
+		hook.add_child(UI.para(line, 280, UITheme.PARCH))
+	box.add_child(UI.card(hook))
 	var b := UI.button("Novo dia", func(): ui.close())
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	box.add_child(b)
@@ -761,3 +1104,193 @@ func _stable(ui: UIManager, box: VBoxContainer) -> void:
 		row.add_child(UI.card(col, Game.mount == i + 1))
 	box.add_child(row)
 	box.add_child(UI.label("Y monta e desmonta. O explorador desce sozinho para pescar, descansar e coletar.", UITheme.DIM))
+
+## Demo: depois da última noite. Mostra o que a partida conquistou e o que o jogo completo tem a mais.
+func _demo_end(ui: UIManager, box: VBoxContainer) -> void:
+	box.add_child(UI.label("Você sobreviveu às %d noites da demo!" % Game.DEMO_WAVES, UITheme.GOLD))
+	if not last_report.is_empty() and last_report.victory:
+		box.add_child(UI.label("Última noite: %d monstros, %d%% de integridade" % [last_report.kills, int(last_report.integrity * 100)]))
+	box.add_child(UI.label("Monstros derrotados na partida: %d" % Game.kills))
+	box.add_child(UI.para("No jogo completo: noites sem fim e chefes a cada 5 ondas, heróis para recrutar e evoluir, 18 aparências do explorador, cavalo e corcel de guerra, e vilas e construções até o nível máximo.", 300, UITheme.PARCH))
+	box.add_child(UI.para("Você pode continuar construindo de dia; a próxima noite fica para o jogo completo.", 300, UITheme.DIM))
+	box.add_child(UI.row([UI.button("Continuar construindo", func(): ui.close()), UI.button("Menu principal", func(): ui.main.to_menu())], 6))
+
+## Linhas do "Amanhã" no fim da noite: presságio da próxima, chefe que vem e o sonho da Brasa.
+static func omens() -> PackedStringArray:
+	var out := PackedStringArray()
+	var plan := WaveManager.make_plan(Game.wave)
+	var mods := PackedStringArray(plan.mods.map(func(m): return WaveManager.MODIFIERS[m].name))
+	out.append("Próxima noite (onda %d): %s, vinda do %s." % [Game.wave, ", ".join(mods) if not mods.is_empty() else "sem presságio", ", ".join(PackedStringArray(plan.sides)).to_lower()])
+	var boss := WaveManager.next_boss(Game.wave)
+	if boss[1] != "":
+		var name: String = Db.enemies[boss[1]].display_name
+		out.append("O chefe %s vem esta noite!" % name if boss[0] == 0 else ("Falta 1 noite para o chefe %s." % name if boss[0] == 1 else "Chefe em %d noites: %s." % [boss[0], name]))
+	var goal := TaskGuide.current_text()
+	if goal != "":
+		out.append("Meta: " + goal)
+	return out
+
+## Guardião da Brasa: escolha de mapa e dificuldade, recompensas, recorde do infinito e talentos permanentes.
+static var guard_tab := "mapas"
+func _guardiao(ui: UIManager, box: VBoxContainer) -> void:
+	var p := GuardiaoData.load_progress()
+	var tabs := UI.row([], 4)
+	for t in [["mapas", "Mapas"], ["talentos", "Talentos"]]:
+		var key: String = t[0]
+		var b := UI.button(t[1], func():
+			guard_tab = key
+			ui.open("guardiao"))
+		if guard_tab == key:
+			b.modulate = Color(1.25, 1.15, 0.8)
+		tabs.add_child(b)
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tabs.add_child(spacer)
+	if guard_tab != "talentos":
+		var open_n := 0
+		for mm in GuardiaoData.MAPS:
+			open_n += int(GuardiaoData.unlocked(mm.id))
+		tabs.add_child(UI.card(UI.label("Regiões: %d / %d" % [open_n, GuardiaoData.MAPS.size()], UITheme.PARCH)))
+	if guard_tab == "talentos":
+		var total := GuardiaoData.web().size() - 1
+		var got := GuardiaoData.web().keys().filter(func(id): return id != "centro" and GuardiaoData.owned(id)).size()
+		tabs.add_child(UI.card(UI.label("Desbloqueados: %d / %d" % [got, total], UITheme.PARCH)))
+	var have := UI.row([UI.icon("icon_crystal_shard", 14), UI.label("%d brasas" % int(p.brasas), UITheme.GOLD)], 3)
+	have.tooltip_text = "Ganhas vencendo fases. Compram talentos permanentes deste modo."
+	tabs.add_child(have)
+	box.add_child(tabs)
+	if guard_tab == "talentos":
+		_guardiao_talents(ui, box)
+		return
+	# mapa de mundo à esquerda, quadro da região escolhida à direita
+	var world := GuardiaoWorld.new()
+	var info := UI.column([], 3)
+	info.custom_minimum_size = Vector2(230, 0)
+	world.picked.connect(func(i): guard_diff = -2; _guardiao_info(ui, info, i))
+	box.add_child(UI.row([UI.card(world), UI.card(info)], 5))
+	_guardiao_info(ui, info, GuardiaoWorld.looking)
+	box.add_child(UI.row([UI.label("Escolha a região e a dificuldade. Vença o chefe para abrir a trilha seguinte.", UITheme.DIM), UI.label("·  progresso salvo sozinho", UITheme.DIM)], 6))
+
+static var guard_diff := -2 ## dificuldade marcada no quadro (-1 = infinito, -2 = escolher a sugerida)
+
+## Quadro da região: estado, nome, história, chefe com o desenho dele, dificuldades e o botão de iniciar.
+func _guardiao_info(ui: UIManager, info: VBoxContainer, i: int) -> void:
+	for c in info.get_children():
+		c.queue_free()
+	var p := GuardiaoData.progress
+	var m: Dictionary = GuardiaoData.MAPS[i]
+	var demo_lock := OS.has_feature("demo") and i > 0
+	var ok := not demo_lock and GuardiaoData.unlocked(m.id)
+	var won := false
+	for d in GuardiaoData.DIFFS.size():
+		won = won or GuardiaoData.stars(m.id, d) > 0
+	var state := "REGIÃO VENCIDA" if won else ("REGIÃO DESBLOQUEADA" if ok else "REGIÃO TRANCADA")
+	var tag := UI.card(UI.label(state, (UITheme.GOOD if won else UITheme.GOLD) if ok else UITheme.BAD))
+	tag.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	info.add_child(tag)
+	info.add_child(UI.label("%d. %s" % [i + 1, String(m.name).to_upper()], UITheme.GOLD))
+	info.add_child(UI.para(m.story, 226, UITheme.PARCH))
+	# chefe: o desenho inteiro do monstro, grande, num fundo escuro
+	var boss: EnemyData = Db.enemies[m.boss]
+	var art := UI.monster(m.boss, 42)
+	art.custom_minimum_size = Vector2(52, 42)
+	var who := UI.column([UI.label("CHEFE DA REGIÃO", UITheme.DIM), UI.label(boss.display_name, UITheme.PARCH),
+		UI.label("Chega na onda %d" % GuardiaoData.WAVES, UITheme.DIM)], 1)
+	var boss_card := UI.card(UI.row([art, who], 4))
+	boss_card.tooltip_text = "%s chega na última onda, com escolta. Se chegar à Brasa, apaga várias vidas." % boss.display_name
+	info.add_child(boss_card)
+	if demo_lock:
+		info.add_child(UI.label("Disponível na versão completa", UITheme.BAD))
+		return
+	if not ok:
+		info.add_child(UI.label("Vença a região anterior para abrir a trilha", UITheme.BAD))
+		return
+	var endless := GuardiaoData.endless_open(m.id)
+	if guard_diff == -2 or (guard_diff == -1 and not endless):
+		guard_diff = 1 if GuardiaoData.stars(m.id, 0) > 0 or GuardiaoData.stars(m.id, 1) > 0 else 0
+	for d in GuardiaoData.DIFFS.size():
+		var df: Dictionary = GuardiaoData.DIFFS[d]
+		var st := GuardiaoData.stars(m.id, d)
+		var full := int(round(float(m.reward) * float(df.reward)))
+		var pay := full if st == 0 else int(round(full * 0.34))
+		var dd := d
+		var b := UI.button("%s  %s" % [df.name, "●".repeat(st) + "○".repeat(3 - st)], func():
+			guard_diff = dd
+			Sound.play("click")
+			_guardiao_info(ui, info, i), true,
+			"%s: monstros com %d%% de vida, %d vidas na Brasa.\nRecompensa: %d brasas%s." % [df.name, int(float(df.hp) * 100.0), int(df.lives), pay, "" if st == 0 else " (já vencido: rende um terço)"])
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.modulate = Color(1.3, 1.15, 0.75) if guard_diff == d else Color(0.82, 0.8, 0.86)
+		info.add_child(UI.row([b, UI.row([UI.icon("icon_crystal_shard", 10), UI.label(str(pay), UITheme.GOLD)], 1)], 3))
+	var inf := UI.button("Infinito · recorde %d" % int(p.best.get(m.id, 0)) if endless else "Infinito · vença esta região", func():
+		guard_diff = -1
+		Sound.play("click")
+		_guardiao_info(ui, info, i), endless, "Ondas sem fim, cada vez mais fortes. Um chefe a cada 10 ondas. Cada 5 ondas rendem brasas.")
+	inf.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	inf.modulate = Color(1.3, 1.15, 0.75) if guard_diff == -1 else Color(0.82, 0.8, 0.86)
+	info.add_child(inf)
+	var go := UI.button("Iniciar expedição", func():
+		if guard_diff == -1:
+			ui.main.start_guardiao(m.id, 1, true)
+		else:
+			ui.main.start_guardiao(m.id, guard_diff, false), true, "Começa a partida nesta região")
+	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.add_child(go)
+
+## Teia de talentos (estilo árvore passiva): a teia à esquerda, o nó escolhido e o progresso por ramo à direita.
+func _guardiao_talents(ui: UIManager, box: VBoxContainer) -> void:
+	var web := GuardiaoWeb.new()
+	var info := UI.column([], 3)
+	info.custom_minimum_size = Vector2(150, 0)
+	web.picked.connect(func(id): _talent_info(ui, info, id))
+	_talent_info(ui, info, GuardiaoWeb.selected)
+	var prog := UI.column([], 2)
+	prog.add_child(UI.label("PROGRESSO POR RAMO", UITheme.DIM))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 4)
+	grid.add_theme_constant_override("v_separation", 2)
+	for i in GuardiaoData.ARMS.size():
+		var all := GuardiaoData.web().keys().filter(func(id): return id.begins_with("a%d_" % i))
+		var got := all.filter(func(id): return GuardiaoData.owned(id)).size()
+		var cell := UI.row([UI.label(["ATQ", "DEF", "ECO", "CTR"][i], GuardiaoWeb.ARM_COLORS[i]), UI.label("%d/%d" % [got, all.size()], UITheme.PARCH)], 14)
+		grid.add_child(UI.card(cell))
+	prog.add_child(grid)
+	box.add_child(UI.row([UI.card(web), UI.column([UI.card(info), UI.card(prog)], 4)], 5))
+	var used := GuardiaoData.spent()
+	var reset := UI.button("Redistribuir (+%d brasas)" % used, func():
+		GuardiaoData.reset_talents()
+		GuardiaoWeb.selected = "centro"
+		Sound.play("coin")
+		ui.open("guardiao"), used > 0, "Desfaz todos os talentos e devolve as brasas, para tentar outra montagem.")
+	var hint := UI.para("Comece pelo centro. Nós pequenos: 2 brasas · ligações: 4 · notáveis: 5 · pedras-chave: 10 (fortes, mas cobram um preço).", 380, UITheme.DIM)
+	box.add_child(UI.row([hint, reset], 8))
+
+## Quadro do nó escolhido: ramo, nome, tipo e estado, o que faz, custo, requisito e o botão de aprender.
+func _talent_info(ui: UIManager, info: VBoxContainer, id: String) -> void:
+	for c in info.get_children():
+		c.queue_free()
+	var n: Dictionary = GuardiaoData.web()[id]
+	var arm := GuardiaoWeb.arm(id)
+	var branch: String = "CENTRO" if id == "centro" else ("ANEL" if arm < 0 else GuardiaoWeb.TAGS[arm][0])
+	var tag := UI.label(branch, GuardiaoWeb.tint(id))
+	info.add_child(tag)
+	info.add_child(UI.para(String(n.name).to_upper(), 146, UITheme.GOLD))
+	var got := GuardiaoData.owned(id)
+	var can := GuardiaoData.reachable(id)
+	var kind: String = {"small": "Pequeno", "ring": "Ligação", "notable": "Notável", "key": "Pedra-chave"}[n.kind]
+	info.add_child(UI.label("%s · %s" % [kind, "Desbloqueado" if got else ("Disponível" if can else "Bloqueado")], UITheme.DIM))
+	info.add_child(UI.para(n.text, 146, UITheme.PARCH))
+	var cost := int(n.cost)
+	var facts := UI.column([], 1)
+	facts.add_child(UI.row([UI.label("Custo", UITheme.DIM), UI.label("%d brasas" % cost, UITheme.GOLD)], 30))
+	facts.add_child(UI.row([UI.label("Requisito", UITheme.DIM), UI.label("Caminho conectado" if (got or can) else "Ligue a um nó aprendido", UITheme.PARCH if (got or can) else UITheme.BAD)], 6))
+	info.add_child(UI.card(facts))
+	if got:
+		info.add_child(UI.button("Já desbloqueado", func(): pass, false))
+	else:
+		var b := UI.button("Aprender · %d brasas" % cost, func():
+			if GuardiaoData.buy_talent(id):
+				Sound.play("upgrade")
+			ui.open("guardiao"), can and int(GuardiaoData.progress.brasas) >= cost)
+		info.add_child(b)

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1_lbcfw"]
+
+[resource]
+script = ExtResource("1_lbcfw")
+id = "infernal_minotaur"
+display_name = "Minotauro Infernal"
+hp = 2400.0
+speed = 1.2
+damage = 75.0
+attack_interval = 1.8
+attack_range = 1.4
+armor = 7.0
+area_radius = 1.6
+cost = 75
+xp = 560
+gold = 200
+min_wave = 25
+boss = true

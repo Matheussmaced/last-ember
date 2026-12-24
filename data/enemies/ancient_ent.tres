@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1_lbcfw"]
+
+[resource]
+script = ExtResource("1_lbcfw")
+id = "ancient_ent"
+display_name = "Ente Ancião"
+hp = 2600.0
+speed = 0.55
+damage = 60.0
+attack_interval = 2.4
+attack_range = 1.5
+armor = 10.0
+behavior = "siege"
+area_radius = 2.0
+cost = 70
+xp = 520
+gold = 180
+min_wave = 25
+boss = true

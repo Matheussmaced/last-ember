@@ -13,7 +13,11 @@ var attributes := {"strength": 1, "vitality": 1, "agility": 1, "intelligence": 1
 var talents := TalentTree.new()
 
 func xp_needed() -> int:
-	return int(60 + 34 * (level - 1) + 7.0 * pow(level - 1, 1.65))
+	return int(slow(level) * (60 + 34 * (level - 1) + 7.0 * pow(level - 1, 1.65)))
+
+## 0.8: o começo segue igual; do nível 4 em diante sobe mais devagar, até 60% mais lento no 10.
+static func slow(lv: int) -> float:
+	return 1.0 + 0.6 * clampf((lv - 3) / 7.0, 0.0, 1.0)
 
 func gain_xp(amount: int) -> void:
 	xp += int(round(amount * (1.0 + talents.total("xp") + 0.01 * (attributes.intelligence - 1))))

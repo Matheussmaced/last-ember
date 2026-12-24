@@ -8,6 +8,11 @@ var skip_intro := false ## testes e capturas pulam a abertura
 
 func _ready() -> void:
 	Game.apply_settings()
+	Versus.main = self
+	# cursor próprio: seta de bronze; espada sobre inimigos (forma CROSS)
+	Input.set_custom_mouse_cursor(load("res://assets/ui/cursor_arrow.png"), Input.CURSOR_ARROW, Vector2(4, 3))
+	Input.set_custom_mouse_cursor(load("res://assets/ui/cursor_arrow.png"), Input.CURSOR_POINTING_HAND, Vector2(4, 3))
+	Input.set_custom_mouse_cursor(load("res://assets/ui/cursor_arrow_attack.png"), Input.CURSOR_CROSS, Vector2(4, 3))
 	get_tree().auto_accept_quit = false
 	get_window().min_size = Vector2i(960, 540)
 	get_window().size_changed.connect(apply_scale)
@@ -28,7 +33,7 @@ func _intro() -> void:
 	var holder := Control.new()
 	holder.theme = UITheme.build()
 	holder.set_anchors_preset(Control.PRESET_FULL_RECT)
-	var screen := LoadingScreen.new()
+	var screen := MenuBackdrop.new(true, true)
 	holder.add_child(screen)
 	layer.add_child(holder)
 	add_child(layer)
@@ -48,7 +53,8 @@ func _intro() -> void:
 	screen.set_progress(1.0, "Pronto")
 	while screen.t < 3.0 or screen.shown < 0.999:
 		await get_tree().process_frame
-	ui.show_main_menu()
+	if not Versus.active:
+		ui.show_main_menu()
 	var fade := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	fade.tween_property(screen, "modulate:a", 0.0, 0.8).set_trans(Tween.TRANS_SINE)
 	fade.tween_callback(layer.queue_free)
@@ -58,7 +64,7 @@ func apply_scale() -> void:
 	var win := get_window()
 	var base := maxi(1, mini(win.size.y / 360, win.size.x / 640))
 	# tamanho escolhido nas configurações; nunca abaixo de 1 nem acima do que deixa uma tela de 560x315 para o HUD
-	var pick: Array = Game.HUD_SIZES[clampi(int(Game.settings.get("hud_size", 2)), 0, Game.HUD_SIZES.size() - 1)]
+	var pick: Array = Game.HUD_SIZES[clampi(int(Game.settings.get("hud_size", 0)), 0, Game.HUD_SIZES.size() - 1)]
 	var s := clampf(base * float(pick[1]), 1.0, minf(win.size.y / 315.0, win.size.x / 560.0))
 	win.content_scale_factor = s
 	if world:
@@ -81,7 +87,7 @@ func start_game(continue_save: bool, animated := false) -> void:
 		loading.layer = 100
 		# continua rodando se a partida abrir pausada (janela de boas-vindas)
 		loading.process_mode = Node.PROCESS_MODE_ALWAYS
-		screen = LoadingScreen.new()
+		screen = MenuBackdrop.new(true, true)
 		var holder := Control.new()
 		holder.theme = UITheme.build()
 		holder.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -135,6 +141,38 @@ func _clear_world() -> void:
 		remove_child(world)
 		world.queue_free()
 		world = null
+
+## Modo Guardião da Brasa: partida curta num mapa de rota, sem o continente.
+var guard: Guardiao
+var guard_hud: GuardiaoHud
+
+func start_guardiao(map_id: String, diff: int, endless: bool) -> void:
+	if world:
+		world.save_game() # o salvamento do jogo normal nunca se perde por causa deste modo
+	_clear_world()
+	_clear_guardiao()
+	ui.close(true)
+	guard = Guardiao.new()
+	guard.setup(map_id, diff, endless)
+	add_child(guard)
+	guard_hud = GuardiaoHud.new()
+	guard_hud.guard = guard
+	guard_hud.main = self
+	ui.root.add_child(guard_hud)
+	ui.root.move_child(guard_hud, 0)
+
+func leave_guardiao() -> void:
+	_clear_guardiao()
+	ui.open("guardiao")
+
+func _clear_guardiao() -> void:
+	if guard_hud:
+		guard_hud.queue_free()
+		guard_hud = null
+	if guard:
+		remove_child(guard)
+		guard.queue_free()
+		guard = null
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:

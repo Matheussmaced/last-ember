@@ -22,10 +22,23 @@ const MAX_STORED := 40
 const OLD_SLOTS := {"armor": "chest", "charm": "amulet"}
 const OLD_KINDS := {"Lâmina": "sword", "Arco": "bow", "Cajado": "staff", "Machado": "axe", "Anel": "ring"}
 
-## power desloca as chances para as raridades altas (onda atual, chefes).
-static func roll(power: float) -> Dictionary:
-	var r := randf() - minf(0.35, power * 0.008)
-	var rarity := 3 if r < 0.01 else (2 if r < 0.08 else (1 if r < 0.3 else 0))
+## Chances base (0.8): Comum 83,6%, Raro 13%, Épico 3%, Lendário 0,4%. power (onda, chefes) multiplica as
+## chances altas até 2,5x na onda 60. Garantia: depois de PITY peças sem Épico, a próxima é Épica.
+const BASE_CHANCE := [0.004, 0.03, 0.13] ## lendário, épico, raro
+const PITY := 60
+
+static func roll(power: float, min_rarity := 0) -> Dictionary:
+	var luck := 1.0 + clampf(power, 0.0, 60.0) / 40.0
+	var r := randf()
+	var rarity := 3 if r < BASE_CHANCE[0] * luck else (2 if r < BASE_CHANCE[1] * luck else (1 if r < BASE_CHANCE[2] * luck else 0))
+	rarity = maxi(rarity, min_rarity)
+	if rarity >= 2:
+		Game.gear_pity = 0
+	else:
+		Game.gear_pity += 1
+		if Game.gear_pity >= PITY:
+			Game.gear_pity = 0
+			rarity = 2
 	var slot: String = SLOTS.pick_random()
 	var kind: String = KINDS[slot].pick_random()
 	var stat: String = SLOT_STATS[slot].pick_random()

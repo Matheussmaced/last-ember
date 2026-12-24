@@ -96,21 +96,31 @@ func _draw() -> void:
 		var k: float = clampf(1.0 - y / h, 0.0, 1.0)
 		draw_rect(Rect2(floorf(x), floorf(y), e[3], e[3]), Color(1.0, 0.55 + 0.15 * sin(t * 3.0 + e[4]), 0.18, 0.35 + 0.65 * (1.0 - k)))
 	if show_title:
-		var k := maxi(1, int(h / 360.0 * 3.0 + 0.5) if h < 700.0 else 3)
-		_title("LAST", k, h * 0.11, Color("f0e2c0"))
-		_title("EMBER", k * 2 + 1, h * 0.11 + 36.0 * k / 3.0 + 8.0, Color("ffc83a").lerp(Color("ff9a2a"), 0.5 + 0.5 * sin(t * 2.2)))
-		var sub := "Defenda a última brasa da vila"
-		draw_string(get_theme_default_font(), Vector2(0, h * 0.11 + 36.0 * k / 3.0 + 14.0 + 7.0 * (k * 2 + 1) + 20.0), sub, HORIZONTAL_ALIGNMENT_CENTER, w, get_theme_default_font_size(), Color(0.78, 0.7, 0.62, 0.8))
+		draw_title()
 	# escurece as bordas
 	for i in 8:
 		draw_rect(Rect2(0, 0, w, 6.0 * (8 - i)), Color(0, 0, 0, 0.05))
 		draw_rect(Rect2(0, h - 6.0 * (8 - i), w, 6.0 * (8 - i)), Color(0, 0, 0, 0.05))
+
+## LAST EMBER em pixels, com o subtítulo.
+func draw_title() -> void:
+	var h := size.y
+	var w := size.x
+	var k := maxi(1, int(h / 360.0 * 3.0 + 0.5) if h < 700.0 else 3)
+	_title("LAST", k, h * 0.11, Color("f0e2c0"))
+	_title("EMBER", k * 2 + 1, h * 0.11 + 36.0 * k / 3.0 + 8.0, Color("ffc83a").lerp(Color("ff9a2a"), 0.5 + 0.5 * sin(t * 2.2)))
+	var sub := "DEMO  ·  Defenda a última brasa da vila" if Game.demo else "Defenda a última brasa da vila"
+	draw_string(get_theme_default_font(), Vector2(0, h * 0.11 + 36.0 * k / 3.0 + 14.0 + 7.0 * (k * 2 + 1) + 20.0), sub, HORIZONTAL_ALIGNMENT_CENTER, w, get_theme_default_font_size(), Color(0.78, 0.7, 0.62, 0.8))
 
 ## Texto em pixels grandes, centrado, com sombra: cada ponto do glifo vira um quadrado inteiro.
 func _title(text: String, k: int, y: float, color: Color) -> void:
 	var width := 0
 	var cols: Array = []
 	for ch in text:
+		if ch == " ": # espaço: só avança
+			cols.append([[], 2])
+			width += 3
+			continue
 		var rows := PixelFont._rows(ch)
 		var wide := 0
 		for r: int in rows:
@@ -122,6 +132,9 @@ func _title(text: String, k: int, y: float, color: Color) -> void:
 	var x0 := floorf((size.x - (width - 1) * k) / 2.0)
 	var pen := 0
 	for c in cols:
+		if c[0].is_empty():
+			pen += c[1] + 1
+			continue
 		for row in 13:
 			for x in 5:
 				if c[0][row] & (16 >> x):

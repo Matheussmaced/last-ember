@@ -19,9 +19,9 @@ func burst(at: Vector2, color: Color, n := 8) -> void:
 func ring(at: Vector2, radius: float, color: Color) -> void:
 	rings.append({"p": at, "r": radius, "l": 0.35, "c": color})
 
-func text(at: Vector2, value: String, color := Color.WHITE) -> void:
-	if texts.size() < 40:
-		texts.append({"p": at, "s": value, "l": 1.1, "c": color})
+func text(at: Vector2, value: String, color := Color.WHITE, size := 12) -> void:
+	if texts.size() < (90 if size != 12 else 40):
+		texts.append({"p": at, "s": value, "l": 1.1, "c": color, "z": size})
 
 func _process(delta: float) -> void:
 	if parts.is_empty() and rings.is_empty() and texts.is_empty() and bubbles.is_empty():
@@ -67,8 +67,8 @@ func _draw() -> void:
 		var c: Color = t.c
 		c.a = minf(1.0, t.l * 3.0)
 		for o in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1), Vector2(1, 1)]:
-			draw_string(font, pos + o, t.s, HORIZONTAL_ALIGNMENT_CENTER, 160, 12, Color(0.1, 0.07, 0.12, c.a))
-		draw_string(font, pos, t.s, HORIZONTAL_ALIGNMENT_CENTER, 160, 12, c)
+			draw_string(font, pos + o, t.s, HORIZONTAL_ALIGNMENT_CENTER, 160, t.get("z", 12), Color(0.1, 0.07, 0.12, c.a))
+		draw_string(font, pos, t.s, HORIZONTAL_ALIGNMENT_CENTER, 160, t.get("z", 12), c)
 
 ## Balão de fala que acompanha a unidade.
 func say(who: Node2D, text: String, time := 3.2) -> void:
