@@ -126,7 +126,7 @@ func _process(_delta: float) -> void:
 	top.text = "Rodada %d/%d  ·  %s  ·  %s %d s" % [r, V.total_rounds(), who, when, ceili(V.clock)]
 	var me: int = V.scores[V.my_index()]
 	var them: int = V.scores[1 - V.my_index()]
-	score.text = "Você %d  x  %d %s   ·   Mapa %d" % [me, them, ("Robô " + V.BOT_NAMES[V.bot_level]) if V.vs_bot else "Rival", Game.seed_value]
+	score.text = "Você %d  x  %d %s   ·   %s" % [me, them, ("Robô " + V.BOT_NAMES[V.bot_level]) if V.vs_bot else "Rival", MapGenerator.START_BIOMES[MapGenerator.biome_of(Game.seed_value)].name]
 	if V.role == "defend":
 		hint.text = ("Hoje: %d torre(s), %d muro(s)/portão(ões), %d melhoria(s) (até nível %d)" % [V.quota_left("tower"), V.quota_left("wall"), V.quota_left("upgrade"), mini(V.round_i, 5)]) if V.phase == "day" else "Aguente até o último monstro cair! Use suas cartas."
 	else:

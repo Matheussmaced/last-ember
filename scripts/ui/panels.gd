@@ -152,6 +152,9 @@ func _versus(ui: UIManager, box: VBoxContainer) -> void:
 	box.add_child(sub)
 	if V.searching:
 		box.add_child(_versus_search(ui))
+	elif V.lobby != "":
+		_versus_lobby(ui, box)
+		return
 	else:
 		box.add_child(UI.row([_versus_quick(ui), _versus_friend(ui), _versus_bot(ui)], 6))
 		var bad: bool = V.status.begins_with("Não") or V.status.begins_with("Sala") or V.status.begins_with("A conexão") or V.status.begins_with("O rival") or V.status.begins_with("Servidor")
@@ -196,50 +199,171 @@ func _versus_friend(ui: UIManager) -> PanelContainer:
 	var V := Versus
 	var parts: Array = []
 	var text := "Crie uma sala e mande o código, ou digite o código do seu amigo."
-	if V.online and V.is_host and V.room_code != "":
-		text = "Mande este código para o seu amigo. Esperando ele entrar..."
-		var code := UI.label(V.room_code, UITheme.GOLD, true)
-		code.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		code.add_theme_font_size_override("font_size", 28)
-		parts.append(code)
-		parts.append(UI.row([UI.button("Copiar", func():
-			DisplayServer.clipboard_set(V.room_code)
-			ui.toast("Código copiado!")), UI.button("Cancelar", func():
-			V.leave_net()
-			ui.open("versus"))], 3))
-	else:
-		parts.append(UI.button("Criar sala", func():
-			var err := V.host_online()
-			if err != "":
-				ui.toast(err)))
-		var room := LineEdit.new()
-		room.placeholder_text = "código"
-		room.max_length = 4
-		room.custom_minimum_size.x = 70
-		room.alignment = HORIZONTAL_ALIGNMENT_CENTER
-		room.text = V.last_ip if V.last_ip.length() <= 4 else ""
-		room.text_changed.connect(func(t): V.last_ip = t)
-		var join := func():
-			var err := V.join_online(room.text)
-			if err != "":
-				ui.toast(err)
-		room.text_submitted.connect(func(_t): join.call())
-		parts.append(UI.row([room, UI.button("Entrar", join)], 3))
+	parts.append(UI.button("Criar sala", func():
+		var err := V.host_online()
+		if err != "":
+			ui.toast(err)))
+	var room := LineEdit.new()
+	room.placeholder_text = "código"
+	room.max_length = 4
+	room.custom_minimum_size.x = 70
+	room.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	room.text = V.last_ip if V.last_ip.length() <= 4 else ""
+	room.text_changed.connect(func(t): V.last_ip = t)
+	var join := func():
+		var err := V.join_online(room.text)
+		if err != "":
+			ui.toast(err)
+	room.text_submitted.connect(func(_t): join.call())
+	parts.append(UI.row([room, UI.button("Entrar", join)], 3))
 	var pic := UI.row([UI.picture(Db.tex("scenery/archer_tower_lv1"), 26, 34), UI.picture(Db.tex("scenery/frost_tower_lv1"), 26, 34)], 2)
 	return _versus_card(pic, "COM UM AMIGO", text, parts)
 
 func _versus_bot(ui: UIManager) -> PanelContainer:
 	var tips := ["Gasta só parte da horda, espalha os monstros e quase não usa cartas. Constrói 1 torre por dia.", "Usa toda a horda num lado e as cotas do dia. Joga cartas de vez em quando.", "Prefere os monstros fortes, concentra e funde. Reergue ruínas, cerca as torres com muros e joga cartas sem parar."]
-	var lv := UI.row([], 2)
-	for i in 3:
-		var level := i
-		var b := UI.button(Versus.BOT_NAMES[i], func():
-			var err := Versus.play_bot(level)
-			if err != "":
-				ui.toast(err), not Versus.vs_bot, tips[i])
-		b.custom_minimum_size.y = 22
-		lv.add_child(b)
-	return _versus_card(UI.monster("skeleton", 36), "CONTRA O ROBÔ", "Treine sozinho, sem internet. Escolha a dificuldade.", [lv])
+	var go := UI.button("Montar partida", func(): Versus.open_bot_lobby(), true, "Escolha a dificuldade e o mapa antes de começar")
+	go.custom_minimum_size.y = 24
+	return _versus_card(UI.monster("skeleton", 36), "CONTRA O ROBÔ", "Treine sozinho, sem internet. Escolha o robô e o mapa.", [go])
+
+## Lobby antes da partida com amigo ou com o robô: jogadores à esquerda, mapa à direita, Começar embaixo.
+func _versus_lobby(ui: UIManager, box: VBoxContainer) -> void:
+	var V := Versus
+	var room: bool = V.lobby == "room"
+	var owner: bool = not room or V.is_host
+	# cabeçalho: código da sala (ou o modo)
+	var head := UI.row([], 6)
+	if room:
+		head.add_child(UI.label("SALA", UITheme.DIM))
+		var code := UI.label(V.room_code if V.room_code != "" else "....", UITheme.GOLD, true)
+		code.add_theme_font_size_override("font_size", 22)
+		head.add_child(code)
+		if V.room_code != "" and V.is_host:
+			head.add_child(UI.button("Copiar código", func():
+				DisplayServer.clipboard_set(V.room_code)
+				ui.toast("Código copiado! Mande para o seu amigo.")))
+	else:
+		head.add_child(UI.label("PARTIDA CONTRA O ROBÔ", UITheme.GOLD, true))
+	box.add_child(_center(head))
+	# jogadores
+	var players := UI.column([], 4)
+	players.custom_minimum_size = Vector2(190, 0)
+	players.add_child(UI.label("JOGADORES", UITheme.DIM))
+	var last := Game.saver.peek(Game.saver.slot)
+	var look: Dictionary = HeroClass.clean(last.get("look", {})) if not last.is_empty() else HeroClass.clean(HeroClass.defaults())
+	var me_first: bool = owner
+	players.add_child(_lobby_player(UI.hero_portrait(look, 30), "Você" + (" (dono da sala)" if room and V.is_host else ""), "Defende primeiro" if me_first else "Ataca primeiro", UITheme.GOOD))
+	var vs := UI.label("VS", UITheme.GOLD, true)
+	vs.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	players.add_child(vs)
+	if room:
+		var there: bool = V.connected
+		var pic: Control = UI.monster("goblin", 30) if not there else UI.picture(Db.tex("scenery/frost_tower_lv1"), 26, 30)
+		players.add_child(_lobby_player(pic, ("Amigo" if V.is_host else "Dono da sala") if there else "Esperando o amigo...", ("Ataca primeiro" if V.is_host else "Defende primeiro") if there else "Mande o código da sala", UITheme.PARCH if there else UITheme.DIM))
+	else:
+		var tips := ["Gasta só parte da horda, espalha os monstros e quase não usa cartas.", "Usa toda a horda num lado e joga cartas de vez em quando.", "Prefere monstros fortes, cerca as torres com muros e joga cartas sem parar."]
+		players.add_child(_lobby_player(UI.monster("skeleton", 30), "Robô " + V.BOT_NAMES[V.bot_level], tips[V.bot_level], UITheme.PARCH))
+		var lv := UI.row([], 2)
+		for i in 3:
+			var level := i
+			var b := UI.button(V.BOT_NAMES[i], func():
+				V.bot_level = level
+				Sound.play("click")
+				ui.open("versus"), not V.vs_bot, tips[i])
+			if V.bot_level == i:
+				b.modulate = Color(1.3, 1.15, 0.75)
+			lv.add_child(b)
+		players.add_child(_center(lv))
+	# mapa
+	var maps := UI.column([], 3)
+	maps.add_child(UI.label("MAPA" + ("" if owner else " · quem escolhe é o dono da sala"), UITheme.DIM))
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 3)
+	grid.add_theme_constant_override("v_separation", 3)
+	for m in range(-1, MapGenerator.START_BIOMES.size()):
+		grid.add_child(_lobby_map_tile(ui, m, owner))
+	maps.add_child(grid)
+	var pick: int = V.map_pick
+	var about: String = "Um dos cinco vales, sorteado na hora de começar." if pick < 0 else MapGenerator.START_BIOMES[pick].text
+	maps.add_child(UI.para(about + " As duas metades usam o mesmo vale.", 250, UITheme.PARCH))
+	box.add_child(UI.row([UI.card(players), UI.card(maps)], 6))
+	# começar / sair
+	var can: bool = owner and (not room or V.connected) and not V.vs_bot
+	var why := ""
+	if room and not V.connected:
+		why = "Esperando o amigo entrar na sala..."
+	elif room and not V.is_host:
+		why = "Esperando o dono da sala começar..."
+	elif V.vs_bot:
+		why = V.status
+	var go := UI.button("Começar partida", func():
+		var err := V.lobby_start()
+		if err != "":
+			ui.toast(err)
+		ui.open("versus"), can, "Começa a primeira metade: quem defende monta a vila de dia")
+	go.custom_minimum_size = Vector2(150, 24)
+	var leave := UI.button("Sair da sala" if room else "Voltar", func():
+		V.close_lobby()
+		ui.open("versus"))
+	var foot := UI.row([leave, go], 8)
+	if why != "":
+		foot.add_child(UI.label(why, UITheme.GOLD))
+	box.add_child(_center(foot))
+
+func _lobby_player(pic: Control, name: String, line: String, col: Color) -> PanelContainer:
+	var holder := CenterContainer.new()
+	holder.custom_minimum_size = Vector2(34, 34)
+	holder.add_child(pic)
+	return UI.card(UI.row([holder, UI.column([UI.label(name, col), UI.para(line, 140, UITheme.DIM)], 1)], 5))
+
+const LOBBY_MAP_ART := [["oak_0", "oak_1", "pine_0"], ["snowpine_0", "snowpine_1", "snowpine_0"], ["palm", "cactus", "palm"], ["palm", "oak_2", "palm"], ["dead_0", "dead_1", "dead_0"]]
+const LOBBY_MAP_GROUND := ["5a9a3c", "e4ecf4", "e0bc72", "2f6a2a", "4e5a3a"]
+
+## Quadrinho de um mapa: chão do bioma com três árvores dele, o nome embaixo; "?" para o sorteado.
+func _lobby_map_tile(ui: UIManager, m: int, owner: bool) -> Button:
+	var V := Versus
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(80, 50)
+	var on: bool = V.map_pick == m
+	b.add_theme_stylebox_override("normal", UITheme.box("card_on" if on else "card", 4))
+	b.add_theme_stylebox_override("hover", UITheme.box("card_on", 4))
+	b.add_theme_stylebox_override("pressed", UITheme.box("card_on", 4))
+	b.add_theme_stylebox_override("disabled", UITheme.box("card_on" if on else "card", 4))
+	b.disabled = not owner
+	b.tooltip_text = "Sorteado" if m < 0 else "%s\n%s" % [MapGenerator.START_BIOMES[m].name, MapGenerator.START_BIOMES[m].text]
+	b.pressed.connect(func():
+		Sound.play("click")
+		V.set_map(m)
+		ui.open("versus"))
+	var art := Control.new()
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	art.draw.connect(func():
+		var r := Rect2(Vector2(4, 4), Vector2(72, 30))
+		if m < 0:
+			art.draw_rect(r, Color("2a2234"))
+			for k in 5:
+				var c := Color(LOBBY_MAP_GROUND[k])
+				art.draw_rect(Rect2(r.position + Vector2(k * 14.4, 0), Vector2(14.4, 30)), c.darkened(0.45))
+			art.draw_string(art.get_theme_default_font(), r.position + Vector2(0, 22), "?", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 16, Color("ffd860"))
+		else:
+			var g := Color(LOBBY_MAP_GROUND[m])
+			art.draw_rect(r, g)
+			for k in 6:
+				art.draw_rect(Rect2(r.position + Vector2(fmod(k * 23.0 + m * 7.0, 66.0), 4 + (k * 11) % 22), Vector2(4, 2)), g.darkened(0.12))
+			for k in 3:
+				var id: String = LOBBY_MAP_ART[m][k]
+				if Db.scenery.has(id):
+					var tx := Db.tex("scenery/" + id)
+					var sc := 22.0 / maxf(1.0, tx.get_height())
+					var sz := tx.get_size() * sc
+					art.draw_texture_rect(tx, Rect2(Vector2(r.position.x + 10 + k * 22 - sz.x / 2.0 + 8, r.end.y - sz.y - 1).floor(), sz), false)
+		art.draw_rect(r, Color(0, 0, 0, 0.5), false, 1.0)
+		var label := "Sorteado" if m < 0 else String(MapGenerator.START_BIOMES[m].short)
+		art.draw_string(art.get_theme_default_font(), Vector2(0, 45), label, HORIZONTAL_ALIGNMENT_CENTER, 80, 8, UITheme.GOLD if on else UITheme.PARCH))
+	b.add_child(art)
+	return b
 
 ## Tela da fila: tempo procurando, jogadores conectados e, se ninguém aparecer, a oferta do robô.
 func _versus_search(ui: UIManager) -> PanelContainer:

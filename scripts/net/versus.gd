@@ -318,6 +318,7 @@ func host_online() -> String:
 	multiplayer.multiplayer_peer = p
 	is_host = true
 	online = true
+	lobby = "room"
 	status = "Criando a sala..."
 	changed.emit()
 	return ""
@@ -332,6 +333,7 @@ var connect_t := 0.0 ## tempo esperando o servidor responder à fila
 
 func queue_online_match() -> String:
 	leave_net()
+	lobby = ""
 	var p := RelayPeer.new()
 	p.queued.connect(func(n: int):
 		queue_online = n
@@ -377,6 +379,7 @@ func join_online(c: String) -> String:
 	is_host = false
 	online = true
 	room_code = c
+	lobby = "room"
 	status = "Entrando na sala %s..." % c
 	changed.emit()
 	return ""
@@ -408,11 +411,13 @@ func leave_net() -> void:
 func _on_peer_connected(_id: int) -> void:
 	connected = true
 	if is_host:
-		status = "Rival conectado! Começando..."
-		changed.emit()
-		var rng := RandomNumberGenerator.new()
-		rng.randomize()
-		_begin_half.rpc(0, rng.randi_range(100, 999999), rng.randi_range(100, 999999))
+		if lobby == "room":
+			status = "Seu amigo entrou na sala!"
+			_lobby_map.rpc(map_pick)
+			changed.emit()
+			if main: Sound.play("holy")
+			return
+		start_match()
 
 func _on_connected() -> void:
 	connected = true
@@ -435,9 +440,71 @@ func _on_peer_gone(_id: int) -> void:
 		leave()
 		if main:
 			main.ui.toast("O rival saiu da partida.")
+	elif lobby == "room":
+		leave_net()
+		lobby = ""
+		status = "Seu amigo saiu da sala."
+		changed.emit()
+		if main:
+			main.ui.toast(status)
 	else:
 		status = "O rival desconectou."
 		changed.emit()
+
+# ---------------------------------------------------------------- lobby
+## Antes da partida com amigo ou com o robô: escolher o mapa (o bioma do vale) ou sortear.
+var lobby := "" ## "", "room" (sala com amigo) ou "bot"
+var map_pick := -1 ## -1 = sorteado; senão o índice em MapGenerator.START_BIOMES
+
+func open_bot_lobby() -> void:
+	leave_net()
+	lobby = "bot"
+	status = ""
+	changed.emit()
+
+func close_lobby() -> void:
+	leave_net()
+	lobby = ""
+	changed.emit()
+
+func set_map(m: int) -> void:
+	if online and not is_host:
+		return # quem escolhe o mapa é o dono da sala
+	map_pick = m
+	if online and connected:
+		_lobby_map.rpc(m)
+	changed.emit()
+
+@rpc("authority", "call_remote", "reliable")
+func _lobby_map(m: int) -> void:
+	map_pick = m
+	changed.emit()
+
+## O dono da sala (ou quem joga contra o robô) aperta Começar.
+func lobby_start() -> String:
+	if lobby == "bot":
+		var keep := lobby
+		var err := play_bot(bot_level)
+		lobby = keep
+		return err
+	if lobby == "room" and is_host and connected:
+		start_match()
+		return ""
+	return "Espere seu amigo entrar na sala."
+
+## Sorteia as duas sementes no bioma escolhido (o mesmo bioma nas duas metades, para ser justo).
+func start_match() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var b := map_pick if map_pick >= 0 else rng.randi() % MapGenerator.START_BIOMES.size()
+	_begin_half.rpc(0, _seed_in(b, rng), _seed_in(b, rng))
+
+func _seed_in(b: int, rng: RandomNumberGenerator) -> int:
+	for k in 2000:
+		var s := rng.randi_range(100, 999999)
+		if MapGenerator.biome_of(s) == b:
+			return s
+	return rng.randi_range(100, 999999)
 
 # ---------------------------------------------------------------- partida
 
@@ -611,6 +678,7 @@ func _begin_half(h: int, s0: int, s1: int) -> void:
 	_start_world(seeds[h])
 
 func _start_world(seed_value: int) -> void:
+	lobby = ""
 	if not active:
 		saved_path = Game.saver.path
 	active = true

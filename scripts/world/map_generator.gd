@@ -67,6 +67,14 @@ func region_tile(i: int) -> int:
 func biome_rate(kind: String) -> float:
 	return float(START_BIOMES[biome].rate.get(kind, 1.0))
 
+## Bioma do vale central que esta semente gera (o mesmo sorteio de _run, sem gerar o mapa).
+static func biome_of(seed_value: int) -> int:
+	if seed_value == LEGACY_SEED:
+		return 0
+	var pick := RandomNumberGenerator.new()
+	pick.seed = seed_value * 31 + 7
+	return pick.randi() % START_BIOMES.size()
+
 static func generate(seed_value: int) -> MapGenerator:
 	var g := MapGenerator.new()
 	g._run(seed_value)
@@ -96,9 +104,7 @@ func _run(seed_value: int) -> void:
 		region_tiles.append(r.tile)
 		region_names.append(r.name)
 	if not legacy:
-		var pick := RandomNumberGenerator.new()
-		pick.seed = seed_value * 31 + 7
-		biome = pick.randi() % START_BIOMES.size()
+		biome = biome_of(seed_value)
 		var b: Dictionary = START_BIOMES[biome]
 		# a região que já tinha esse bioma vira campo, para o mundo não repetir
 		for i in range(1, REGIONS.size()):

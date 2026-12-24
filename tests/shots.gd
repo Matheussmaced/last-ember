@@ -961,3 +961,38 @@ func _versus_tela() -> void:
 	main.ui.open("versus")
 	await shot("v3_robo")
 	Versus.leave_net()
+	Versus.lobby = "bot"
+	Versus.bot_level = 1
+	Versus.map_pick = 1
+	main.ui.open("versus")
+	await shot("v4_lobby_robo")
+	Versus.lobby = "room"
+	Versus.is_host = true
+	Versus.room_code = "4821"
+	Versus.map_pick = -1
+	main.ui.open("versus")
+	await shot("v5_lobby_sala")
+	Versus.connected = true
+	Versus.map_pick = 3
+	main.ui.open("versus")
+	await shot("v6_lobby_amigo")
+	Versus.connected = false
+	Versus.lobby = ""
+	Versus.room_code = ""
+
+## Partida de verdade contra o robô começada pelo lobby, no deserto.
+func _versus_robo() -> void:
+	Versus.open_bot_lobby()
+	Versus.bot_level = 0
+	Versus.set_map(2)
+	main.ui.open("versus")
+	var err := Versus.lobby_start()
+	print("lobby_start: '", err, "'")
+	for k in 40:
+		await get_tree().create_timer(1.0).timeout
+		if Versus.active and main.world:
+			break
+	await get_tree().create_timer(4.0).timeout
+	print("ativo ", Versus.active, " bioma ", main.world.map.biome if main.world else -1, " papel ", Versus.role)
+	await shot("v7_partida_deserto")
+	Versus.leave()
