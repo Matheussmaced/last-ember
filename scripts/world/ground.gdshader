@@ -49,6 +49,8 @@ void fragment() {
 			if (kind_at(p + vec2(0.0, 3.0)) != 3.0) c *= 0.8;
 		}
 	} else {
+		// cinzas: os veios de lava respiram devagar, cada trecho no seu tempo
+		if (k == 10.0 && c.r > 0.55 && c.g < 0.8 && c.b < 0.32) c *= 0.82 + 0.26 * (0.5 + 0.5 * sin(TIME * 1.6 + vn(p / 26.0) * 9.0));
 		float dn = kind_at(p + vec2(0.0, 2.0));
 		if (dn == 3.0) c *= 1.18;
 		else if (dn != k && (k == 4.0 || dn == 4.0 || k == 8.0 || dn == 8.0)) c *= 0.8;

@@ -2,7 +2,7 @@
  "black_knight_walk": {
   "w": 230.0,
   "h": 202.0,
-  "x": 100.0,
+  "x": 112.0,
   "y": 198.0,
   "frames": 24.0,
   "cols": 6.0,
@@ -13,7 +13,7 @@
  "black_knight_attack": {
   "w": 358.0,
   "h": 298.0,
-  "x": 181.0,
+  "x": 193.0,
   "y": 276.0,
   "frames": 24.0,
   "cols": 6.0,
@@ -95,7 +95,7 @@
   "frames": 24.0,
   "cols": 6.0,
   "scale": 0.5,
-  "idle": 9.0,
+  "idle": 0.0,
   "origem": "rei_slime_andando"
  },
  "slime_king_attack": {
@@ -112,7 +112,7 @@
  "spider_queen_walk": {
   "w": 188.0,
   "h": 182.0,
-  "x": 66.0,
+  "x": 94.0,
   "y": 176.0,
   "frames": 24.0,
   "cols": 6.0,
@@ -123,7 +123,7 @@
  "spider_queen_attack": {
   "w": 294.0,
   "h": 198.0,
-  "x": 60.0,
+  "x": 88.0,
   "y": 168.0,
   "frames": 24.0,
   "cols": 6.0,
@@ -656,7 +656,7 @@
   "frames": 24.0,
   "cols": 6.0,
   "scale": 0.5,
-  "idle": 9.0,
+  "idle": 0.0,
   "origem": "slime_1"
  },
  "slime_2_walk": {
@@ -667,7 +667,7 @@
   "frames": 24.0,
   "cols": 6.0,
   "scale": 0.5,
-  "idle": 9.0,
+  "idle": 0.0,
   "origem": "slime_2"
  },
  "zombie_1_walk": {

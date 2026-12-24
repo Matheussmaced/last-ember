@@ -312,4 +312,6 @@ static func node_sprite(kind: String, t: int, c: Vector2i) -> String:
 			return "apple" if h < 12 else ("pine_0" if h < 26 else "oak_%d" % (h % 3))
 		"rock":
 			return {T.SNOW: "snowrock", T.SAND: "sandrock"}.get(t, "rock_%d" % (h % 2))
+		"berry":
+			return {T.SNOW: "snowberry", T.ASH: "ashberry"}.get(t, "berry")
 	return kind

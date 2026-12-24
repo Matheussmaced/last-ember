@@ -1925,6 +1925,24 @@
   "cols": 6,
   "lit": false
  },
+ "snowberry": {
+  "w": 43,
+  "h": 30,
+  "x": 22,
+  "y": 22,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
+ "ashberry": {
+  "w": 43,
+  "h": 30,
+  "x": 22,
+  "y": 22,
+  "frames": 24,
+  "cols": 6,
+  "lit": false
+ },
  "mushroom": {
   "w": 41,
   "h": 32,

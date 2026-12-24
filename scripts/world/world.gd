@@ -862,6 +862,8 @@ func on_screen(p: Vector2) -> bool:
 
 func _fade_occluders() -> void:
 	var body := units.hero.position + Vector2(0, -14)
+	if scenery.hill_mat:
+		scenery.hill_mat.set_shader_parameter("focus", body if units.hero.visible else Vector2(-99999, -99999))
 	for b in buildings.list:
 		var r := b.sprite.get_rect()
 		r.position += b.position

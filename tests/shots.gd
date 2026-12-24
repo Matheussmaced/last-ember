@@ -996,3 +996,124 @@ func _versus_robo() -> void:
 	print("ativo ", Versus.active, " bioma ", main.world.map.biome if main.world else -1, " papel ", Versus.role)
 	await shot("v7_partida_deserto")
 	Versus.leave()
+
+## Montanhas: procura os maciços de penhasco de cada bioma e fotografa de perto.
+func _montanhas() -> void:
+	for seed in ["1207", "107"]:
+		Game.look = HeroClass.clean({"class": "guerreiro", "name": "Aldren"})
+		main.seed_text = seed
+		main.start_game(false)
+		w = main.world
+		for i in 10: w.step(0.05)
+		var best := {}
+		for c: Vector2i in w.map.cliffs:
+			var kind: String = w.map.cliffs[c][1]
+			var n := 0
+			for y in range(-3, 4):
+				for x in range(-3, 4):
+					n += 1 if w.map.cliffs.has(c + Vector2i(x, y)) else 0
+			if not best.has(kind) or n > best[kind][1]:
+				best[kind] = [c, n]
+		for kind in best:
+			var c: Vector2i = best[kind][0]
+			w.exploration.reveal(Vector2(c), 26.0)
+			w.move_camera(Iso.to_screen(Vector2(c)))
+			await shot("mont_%s_%s" % [seed, kind], 20)
+			main.change_zoom(1)
+			await shot("mont_%s_%s_zoom" % [seed, kind], 8)
+			main.change_zoom(-1)
+		# herói atrás do maciço (vazado) e o mesmo lugar à noite
+		var c0: Vector2i = best["rock"][0]
+		var behind := c0
+		while w.map.cliffs.has(behind):
+			behind -= Vector2i(1, 1)
+		w.units.hero.position = Iso.to_screen(Vector2(behind) + Vector2(0.5, 0.5))
+		w.move_camera(Iso.to_screen(Vector2(c0)))
+		await shot("mont_%s_atras" % seed, 10)
+		Game.wave = 1
+		w.start_night()
+		for i in 60: w.step(0.05)
+		w.move_camera(Iso.to_screen(Vector2(c0)))
+		await shot("mont_%s_noite" % seed, 20)
+
+## Quadros por segundo com a câmera afastada sobre o maior maciço de montanhas.
+func _fps_montanha() -> void:
+	start()
+	for i in 10: w.step(0.05)
+	var best := Vector2i.ZERO
+	var most := 0
+	for c: Vector2i in w.map.cliffs:
+		var n := 0
+		for y in range(-6, 7, 2):
+			for x in range(-6, 7, 2):
+				n += 1 if w.map.cliffs.has(c + Vector2i(x, y)) else 0
+		if n > most:
+			most = n
+			best = c
+	w.exploration.reveal(Vector2(best), 60.0)
+	w.move_camera(Iso.to_screen(Vector2(best)))
+	main.change_zoom(-1)
+	main.change_zoom(-1)
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
+	await shot("fps_montanha", 10)
+	var t0 := Time.get_ticks_usec()
+	var n := 0
+	while Time.get_ticks_usec() - t0 < 6000000:
+		await get_tree().process_frame
+		n += 1
+	var vis := w.scenery.sprites.size()
+	print("FPS montanha: %.0f quadros/s, %d objetos de cenário vivos" % [n / 6.0, vis])
+
+## Cada monstro parado e andando em chão limpo, de perto (para revisar sprites, sombra e âncora).
+func _monstros() -> void:
+	start()
+	for i in 10: w.step(0.05)
+	var groups := [["goblin", "zombie", "skeleton", "orc", "barbarian", "dark_archer"], ["dark_mage", "demon", "spectral", "wolf", "bat", "slime"], ["spider", "golem", "black_knight", "slime_king"], ["spider_queen", "lich", "ancient_ent"], ["hydra", "infernal_minotaur", "frost_titan"], ["dragon", "elder_golem"]]
+	var base := Vector2(World.START_HALL) + Vector2(14, 14)
+	w.exploration.reveal(base, 30.0)
+	for gi in groups.size():
+		var ids: Array = groups[gi]
+		var list := []
+		var step := 2.5 if gi < 2 else 4.5
+		for k in ids.size():
+			var p := base + Vector2(k * step, -k * step)
+			for c in range(-3, 4):
+				for d in range(-3, 4):
+					var cc := Vector2i(p) + Vector2i(c, d)
+					if w.nodes.has(cc):
+						w.nodes.erase(cc)
+						w.scenery.removed(cc)
+			var e: Enemy = w.enemies.spawn(ids[k], p)
+			e.set_physics_process(false)
+			e.set_process(false)
+			list.append(e)
+		w.move_camera(Iso.to_screen(base + Vector2(ids.size() - 1, -(ids.size() - 1)) * step * 0.5 + Vector2(0.5, 0.5)))
+		if gi < 2:
+			main.change_zoom(1)
+		for e in list:
+			e.moving = false
+			e.animate(0.05)
+		await shot("mon_%d_parado" % gi, 4)
+		for e in list:
+			e.moving = true
+		for t in 9:
+			for e in list:
+				e.position += Vector2(1.0, 0.0)
+				e.animate(0.05)
+			await get_tree().process_frame
+		await shot("mon_%d_andando" % gi, 1)
+		for e in list:
+			e.facing = -1.0
+			e.strike = 0.3
+			e.animate(0.05)
+		for t in 6:
+			for e in list:
+				e.animate(0.05)
+			await get_tree().process_frame
+		await shot("mon_%d_golpe" % gi, 1)
+		for e in list:
+			e.visible = false
+			e.position = Vector2(-99999, -99999)
+		if gi < 2:
+			main.change_zoom(-1)
