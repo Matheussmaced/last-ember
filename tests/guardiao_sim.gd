@@ -7,13 +7,24 @@ var dps_cache := {}
 func _ready() -> void:
 	GuardiaoData.path = "user://guardiao_sim.json"
 	var args := OS.get_cmdline_user_args()
+	if args.size() > 0 and args[0] == "mapas": # desenho em texto dos mapas: godot ... -- mapas [id,id]
+		_maps(Array(args[1].split(",")) if args.size() > 1 else [])
+		get_tree().quit()
+		return
 	var skills: Array = Array(args[0].split(",")) if args.size() > 0 and args[0] != "todos" else ["fraco", "medio", "bom"]
-	var maps: Array = [args[1]] if args.size() > 1 and args[1] != "todos" else ["vale", "passo", "dunas"]
+	# mapas: um id, vários separados por vírgula, um mundo ("mundo2") ou todos os 20
+	var maps: Array = GuardiaoData.MAPS.map(func(m): return m.id)
+	if args.size() > 1 and args[1].begins_with("mundo"):
+		maps = GuardiaoMaps.WORLDS[int(args[1].substr(5)) - 1].maps
+	elif args.size() > 1 and args[1] != "todos":
+		maps = Array(args[1].split(","))
 	var inf := args.size() > 2 and args[2] == "infinito"
+	# SIMDIFF=1,2 joga só Normal e Difícil (cada partida leva uns 25 s)
+	var diffs: Array = Array(OS.get_environment("SIMDIFF").split(",")).map(func(x): return int(x)) if OS.has_environment("SIMDIFF") else [0, 1, 2]
 	for skill in skills:
 		for m in maps:
-			var line := "%-6s %-6s" % [skill, m]
-			for d in (([1]) if inf else [0, 1, 2]):
+			var line := "%-6s %-9s" % [skill, m]
+			for d in (([1]) if inf else diffs):
 				var r := await play(m, d, skill, inf)
 				line += "  %s: %s onda %2d vidas %2d/%2d ouro %4d" % [GuardiaoData.DIFFS[d].name, "VENCE" if r.won else "perde", r.wave, r.lives, r.max, r.gold]
 			print(line)
@@ -23,11 +34,14 @@ func play(map_id: String, d: int, skill: String, inf: bool) -> Dictionary:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(GuardiaoData.path))
 	var g := Guardiao.new()
 	g.setup(map_id, d, inf)
+	if OS.has_environment("SIMHP"): # SIMHP=0.7 testa outra vida base sem mexer no mapa
+		g.map_def = g.map_def.duplicate()
+		g.map_def.hp = float(OS.get_environment("SIMHP"))
 	add_child(g)
 	var cover := _coverage(g)
 	var think := 0.0
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
+	rng.seed = int(OS.get_environment("SIMSEED")) if OS.has_environment("SIMSEED") else 7 # SIMSEED=n muda as escolhas do robô
 	var limit := 60 if inf else 999
 	while g.result.is_empty() and g.wave <= limit:
 		think -= 0.05
@@ -38,6 +52,9 @@ func play(map_id: String, d: int, skill: String, inf: bool) -> Dictionary:
 				g.call_wave()
 				if OS.has_environment("SIMLOG"): print("  onda ", g.wave, " t=", int(g.clock), " ouro=", g.gold, " vidas=", g.lives, " torres=", g.towers.size(), " ms=", Time.get_ticks_msec())
 		g.step(0.05)
+		if OS.has_environment("SIMBOSS") and fmod(g.clock, 2.0) < 0.05: # SIMBOSS=1 acompanha os chefes
+			for f in g.foes:
+				if f.e.data.boss: print("    chefe ", f.e.data.id, " rota ", f.r, " d=", snappedf(f.d, 0.1), " vida=", int(f.e.hp), "/", int(f.e.hp_max), " escudo=", f.shield, " vidas=", g.lives)
 	if OS.has_environment("SIMLOG"):
 		var lv := {}
 		for c in g.towers: lv[g.towers[c].id + str(g.towers[c].level)] = lv.get(g.towers[c].id + str(g.towers[c].level), 0) + 1
@@ -91,6 +108,8 @@ var armor := 0.0 ## armadura média das próximas ondas (o robô olha o que vem)
 var flyers := 0.0 ## fração de voadores
 
 func _value(id: String, level: int) -> float:
+	if id in GuardiaoTowers.NEW: # torres novas: valor em guardiao_towers.gd
+		return GuardiaoTowers.sim_value(id, level, armor, flyers)
 	var s := GuardiaoData.tower_stats(id, level)
 	var hit: float = s.damage
 	if s.type != "magic" and not s.pierce:
@@ -126,10 +145,12 @@ func _act(g: Guardiao, skill: String, cover: Dictionary, rng: RandomNumberGenera
 		var cheap := {}
 		var cheap_v := 0.0
 		var kinds: Array = ["archer_tower"] if skill == "fraco" else GuardiaoData.TOWER_ORDER
+		if OS.get_environment("SIMTORRES") == "classicas" and skill != "fraco": # só as 6 torres originais
+			kinds = kinds.slice(0, 6)
 		for id in kinds:
 			var cost := GuardiaoData.build_cost(id)
 			var count := g.towers.values().filter(func(t): return t.id == id).size()
-			if skill != "fraco" and id == "frost_tower" and count >= 2 + g.towers.size() / 5:
+			if skill != "fraco" and id in ["frost_tower", "wind_tower", "banner_tower"] and count >= 2 + g.towers.size() / 5: # controle e apoio: poucas
 				continue
 			var cell := Vector2i(-1, -1)
 			var cv := 0
@@ -140,8 +161,11 @@ func _act(g: Guardiao, skill: String, cover: Dictionary, rng: RandomNumberGenera
 					cv = cover[id][cell]
 			else:
 				for c in cover[id]:
-					if g.can_build(c) and cover[id][c] > cv:
-						cv = cover[id][c]
+					if not g.can_build(c):
+						continue
+					var n: int = GuardiaoTowers.sim_cover(g, id, c, cover[id][c]) # Estandarte: conta as torres na aura
+					if n > cv:
+						cv = n
 						cell = c
 			if cell.x < 0:
 				continue
@@ -158,7 +182,7 @@ func _act(g: Guardiao, skill: String, cover: Dictionary, rng: RandomNumberGenera
 			if t.level >= GuardiaoData.LEVELS:
 				continue
 			var cost := GuardiaoData.upgrade_cost(t.id, t.level)
-			var v: float = (_value(t.id, t.level + 1) - _value(t.id, t.level)) * cover[t.id].get(c, 1) / cost * up_k
+			var v: float = (_value(t.id, t.level + 1) - _value(t.id, t.level)) * GuardiaoTowers.sim_cover(g, t.id, c, cover[t.id].get(c, 1)) / cost * up_k
 			if cost <= g.gold and v > cheap_v:
 				cheap_v = v
 				cheap = {"do": "up", "c": c, "cost": cost}
@@ -175,4 +199,41 @@ func _act(g: Guardiao, skill: String, cover: Dictionary, rng: RandomNumberGenera
 		if best.do == "build":
 			g.build(best.c, best.id)
 		else:
-			g.upgrade(best.c)
+			g.upgrade(best.c, OS.get_environment("SIMBRANCH")) # SIMBRANCH=b testa o segundo caminho do nível 4
+
+## Desenho em texto de cada mapa (# estrada, ~ água, X bloqueado, t árvore, A altar, @ Brasa) e a contagem
+## de espaços 2x2 livres; acusa altar em lugar onde não se constrói.
+func _maps(only: Array) -> void:
+	for m in GuardiaoData.MAPS:
+		if not only.is_empty() and not (m.id in only):
+			continue
+		var g := Guardiao.new()
+		g.setup(m.id, 1, false)
+		var spots := 0
+		var near := 0
+		for y in GuardiaoData.N:
+			for x in GuardiaoData.N:
+				var c := Vector2i(x + Guardiao.PAD, y + Guardiao.PAD)
+				if g.can_build(c):
+					spots += 1
+					near += int(g.road_dist(g.center(c)) < 3.2)
+		var lens: Array = g.route_len.map(func(l): return int(l))
+		var bad: Array = GuardiaoMaps.altar_cells(g).filter(func(a): return not g.can_build(a[0]))
+		print("== %s (%s) rotas %s  espaços 2x2 %d (perto da estrada %d)  pontes %d  altares ruins %s" % [m.id, m.name, str(lens), spots, near, GuardiaoMaps.bridges(g).size(), str(bad)])
+		var alt := {}
+		for a in GuardiaoMaps.altar_cells(g):
+			for q in g.footprint(a[0]): alt[q] = true
+		for y in range(Guardiao.PAD, Guardiao.PAD + GuardiaoData.N):
+			var s := "%2d " % (y - Guardiao.PAD)
+			for x in range(Guardiao.PAD, Guardiao.PAD + GuardiaoData.N):
+				var c := Vector2i(x, y)
+				var ch := "."
+				if Vector2i(g.core) == c or Vector2i(g.core) - Vector2i(1, 1) == c: ch = "@"
+				elif alt.has(c): ch = "A"
+				elif g.road_cells.has(c): ch = "#"
+				elif g.tiles[y * Guardiao.M + x] == MapGenerator.T.WATER: ch = "~"
+				elif g.blocked.get(c) is String: ch = "t"
+				elif g.blocked.has(c): ch = "X"
+				s += ch
+			print(s)
+		g.free()

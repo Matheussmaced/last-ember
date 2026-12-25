@@ -1,0 +1,209 @@
+{
+	"bio_acacia_0": {
+		"cols": 6,
+		"frames": 24,
+		"h": 66,
+		"lit": false,
+		"w": 78,
+		"x": 39,
+		"y": 62
+	},
+	"bio_acacia_1": {
+		"cols": 6,
+		"frames": 24,
+		"h": 58,
+		"lit": false,
+		"w": 64,
+		"x": 32,
+		"y": 54
+	},
+	"bio_autumn_0": {
+		"cols": 6,
+		"frames": 24,
+		"h": 61,
+		"lit": false,
+		"w": 56,
+		"x": 29.0,
+		"y": 55.0
+	},
+	"bio_autumn_1": {
+		"cols": 6,
+		"frames": 24,
+		"h": 75,
+		"lit": false,
+		"w": 69,
+		"x": 35.0,
+		"y": 68.0
+	},
+	"bio_autumn_2": {
+		"cols": 6,
+		"frames": 24,
+		"h": 90,
+		"lit": false,
+		"w": 99,
+		"x": 50.0,
+		"y": 81.0
+	},
+	"bio_canyondead": {
+		"cols": 6,
+		"frames": 24,
+		"h": 62,
+		"lit": false,
+		"w": 54,
+		"x": 27.0,
+		"y": 57.0
+	},
+	"bio_crystals": {
+		"cols": 6,
+		"frames": 24,
+		"h": 44,
+		"lit": false,
+		"w": 40,
+		"x": 20,
+		"y": 39
+	},
+	"bio_crystree_0": {
+		"cols": 6,
+		"frames": 24,
+		"h": 61,
+		"lit": false,
+		"w": 56,
+		"x": 29.0,
+		"y": 55.0
+	},
+	"bio_crystree_1": {
+		"cols": 6,
+		"frames": 24,
+		"h": 75,
+		"lit": false,
+		"w": 69,
+		"x": 35.0,
+		"y": 68.0
+	},
+	"bio_dryberry": {
+		"cols": 6,
+		"frames": 24,
+		"h": 30,
+		"lit": false,
+		"w": 43,
+		"x": 22.0,
+		"y": 22.0
+	},
+	"bio_frostdead": {
+		"cols": 6,
+		"frames": 24,
+		"h": 51,
+		"lit": false,
+		"w": 49,
+		"x": 25.0,
+		"y": 45.0
+	},
+	"bio_glowberry": {
+		"cols": 6,
+		"frames": 24,
+		"h": 30,
+		"lit": false,
+		"w": 43,
+		"x": 22.0,
+		"y": 22.0
+	},
+	"bio_glowcap": {
+		"cols": 6,
+		"frames": 24,
+		"h": 32,
+		"lit": false,
+		"w": 42,
+		"x": 21,
+		"y": 26
+	},
+	"bio_icepine_0": {
+		"cols": 6,
+		"frames": 24,
+		"h": 76,
+		"lit": false,
+		"w": 51,
+		"x": 24.0,
+		"y": 66.0
+	},
+	"bio_icepine_1": {
+		"cols": 6,
+		"frames": 24,
+		"h": 93,
+		"lit": false,
+		"w": 61,
+		"x": 31.0,
+		"y": 82.0
+	},
+	"bio_icerock": {
+		"cols": 6,
+		"frames": 24,
+		"h": 40,
+		"lit": false,
+		"w": 42,
+		"x": 21,
+		"y": 35
+	},
+	"bio_larch": {
+		"cols": 6,
+		"frames": 24,
+		"h": 70,
+		"lit": false,
+		"w": 49,
+		"x": 25.0,
+		"y": 63.0
+	},
+	"bio_mossrock": {
+		"cols": 6,
+		"frames": 24,
+		"h": 22,
+		"lit": false,
+		"w": 26,
+		"x": 13.0,
+		"y": 15.0
+	},
+	"bio_pumpkin": {
+		"cols": 6,
+		"frames": 24,
+		"h": 32,
+		"lit": false,
+		"w": 44,
+		"x": 22,
+		"y": 26
+	},
+	"bio_redrock": {
+		"cols": 6,
+		"frames": 24,
+		"h": 35,
+		"lit": false,
+		"w": 44,
+		"x": 23.0,
+		"y": 23.0
+	},
+	"bio_shroom_0": {
+		"cols": 6,
+		"frames": 24,
+		"h": 78,
+		"lit": false,
+		"w": 64,
+		"x": 32,
+		"y": 74
+	},
+	"bio_shroom_1": {
+		"cols": 6,
+		"frames": 24,
+		"h": 84,
+		"lit": false,
+		"w": 52,
+		"x": 26,
+		"y": 80
+	},
+	"bio_shroom_2": {
+		"cols": 6,
+		"frames": 24,
+		"h": 70,
+		"lit": false,
+		"w": 70,
+		"x": 35,
+		"y": 66
+	}
+}

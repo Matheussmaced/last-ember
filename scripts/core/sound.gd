@@ -9,7 +9,9 @@ const MIX := {
 	"click": [-10, 0.04, 2], "open": [-12, 0.1, 1], "select": [-10, 0.08, 1], "order": [-10, 0.1, 1], "bell": [-5, 20.0, 1], "villager": [-10, 0.5, 1],
 	"victory": [-4, 2.0, 1], "upgrade": [-4, 0.6, 1], "defeat": [-4, 2.0, 1], "down": [-8, 0.3, 2],
 }
-const AMBIENT := {MapGenerator.T.FOREST: "amb_forest", MapGenerator.T.SNOW: "amb_snow", MapGenerator.T.SAND: "amb_desert", MapGenerator.T.MARSH: "amb_marsh", MapGenerator.T.ASH: "amb_ash"}
+const AMBIENT := {MapGenerator.T.FOREST: "amb_forest", MapGenerator.T.SNOW: "amb_snow", MapGenerator.T.SAND: "amb_desert", MapGenerator.T.MARSH: "amb_marsh", MapGenerator.T.ASH: "amb_ash",
+	# biomas novos: reaproveitam o ambiente mais próximo
+	MapGenerator.T.CRYSTAL: "amb_snow", MapGenerator.T.AUTUMN: "amb_forest", MapGenerator.T.SAVANNA: "amb_desert", MapGenerator.T.FUNGAL: "amb_marsh", MapGenerator.T.TUNDRA: "amb_snow", MapGenerator.T.CANYON: "amb_desert"}
 const VOICES := 24
 const REST := 4.0 ## pausa curta entre as músicas do dia (só o ambiente), para as trilhas se revezarem
 

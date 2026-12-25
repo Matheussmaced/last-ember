@@ -24,7 +24,7 @@ func _refresh() -> void:
 	cache_key = key
 	var n := MapGenerator.SIZE
 	var lut := PackedByteArray()
-	for c in COLORS:
+	for c in COLORS + Biomes.minimap_colors():
 		var k := Color(c)
 		lut.append_array([k.r8, k.g8, k.b8])
 	var data := PackedByteArray()

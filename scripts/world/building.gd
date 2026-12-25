@@ -44,7 +44,8 @@ func setup(d: BuildingData, c: Vector2i, lvl := 1, built := 1.0) -> void:
 		light.energy = 0.0
 		light.enabled = false
 		light.position = Vector2(0, -12)
-		light.texture_scale = 1.1 + d.size * 0.45
+		light.texture_scale = 1.2 + d.size * 0.5
+		light.scale = Vector2(1.0, 0.62) # achatada como o chão isométrico
 		add_child(light)
 	refresh()
 
@@ -108,7 +109,9 @@ func set_glow(g: float) -> void:
 	lit.modulate.a = g
 	if light:
 		light.enabled = g > 0.05 and working()
-		light.energy = g * 0.55
+		# chama viva: cada construção tremula no seu ritmo
+		var t := Time.get_ticks_msec() * 0.001 + cell.x * 1.7 + cell.y * 0.9
+		light.energy = g * (0.62 + 0.05 * sin(t * 7.0) + 0.04 * sin(t * 12.3))
 
 ## Trabalho de construtor. Retorna true quando concluiu.
 func build(amount: float) -> bool:

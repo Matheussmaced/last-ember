@@ -132,8 +132,41 @@ func _draw_air(view: Rect2, dark: float) -> void:
 			var q := p + o
 			draw_line(q, q + Vector2(-4, -flap), col, 1.0)
 			draw_line(q, q + Vector2(4, -flap), col, 1.0))
+	# flocos de cinza caindo devagar nas terras profanas (de dia e de noite)
+	_grid(view, 58.0, Vector2(-6.0, 18.0), 1 if present.has(MapGenerator.T.ASH) else 0, func(p: Vector2, h: float) -> void:
+		if h > 0.55:
+			return
+		p.x += sin(t * 0.9 + h * 17.0) * 10.0
+		if _tile(p) == MapGenerator.T.ASH:
+			var c := Color(0.62, 0.58, 0.6, 0.7) if h < 0.4 else Color(0.32, 0.28, 0.3, 0.8)
+			draw_rect(Rect2(p, Vector2(2, 1) if int(t * 2.0 + h * 9.0) % 2 == 0 else Vector2(1, 2)), c))
 	if dark > 0.5:
 		return
+	# rajadas de areia nas dunas: riscos claros que correm rente ao chão
+	_grid(view, 170.0, Vector2(120.0, 26.0), 1 if present.has(MapGenerator.T.SAND) else 0, func(p: Vector2, h: float) -> void:
+		if h > 0.35 or _tile(p) != MapGenerator.T.SAND:
+			return
+		var a := 0.22 * (1.0 - dark / 0.5) * (0.5 + 0.5 * sin(t * 1.3 + h * 20.0))
+		for i in 3:
+			var q := p + Vector2(i * 7.0 - 10.0, i * 4.0 + sin(t * 2.0 + i) * 1.5)
+			draw_line(q, q + Vector2(10.0 + h * 12.0, 2.2), Color(0.97, 0.89, 0.7, a), 1.0))
+	# libélulas sobre o pântano: param no ar e disparam para outro ponto
+	_grid(view, 130.0, Vector2.ZERO, 1 if present.has(MapGenerator.T.MARSH) else 0, func(p: Vector2, h: float) -> void:
+		if h > 0.4 or _tile(p) != MapGenerator.T.MARSH:
+			return
+		var per := 2.5 + h * 3.0
+		var step := floorf((t + h * 50.0) / per)
+		var k := fmod(t + h * 50.0, per) / per
+		var from := Vector2(_h(int(step), int(h * 999.0), 3) - 0.5, _h(int(step), int(h * 999.0), 4) - 0.5) * Vector2(70, 36)
+		var to := Vector2(_h(int(step) + 1, int(h * 999.0), 3) - 0.5, _h(int(step) + 1, int(h * 999.0), 4) - 0.5) * Vector2(70, 36)
+		var q := p + from.lerp(to, smoothstep(0.75, 1.0, k)) + Vector2(0, sin(t * 9.0 + h * 30.0) * 1.0) - Vector2(0, 14)
+		var body := Color("3fb8c8") if h < 0.2 else Color("c8603f")
+		var flap := absf(sin(t * 40.0 + h * 77.0))
+		draw_rect(Rect2(q, Vector2(5, 1)), body)
+		draw_rect(Rect2(q + Vector2(1, -1), Vector2(1, 1)), Color(0.9, 0.95, 1.0, 0.5 + 0.4 * flap))
+		draw_rect(Rect2(q + Vector2(3, -1), Vector2(1, 1)), Color(0.9, 0.95, 1.0, 0.5 + 0.4 * flap))
+		draw_rect(Rect2(q + Vector2(1, 1), Vector2(1, 1)), Color(0.9, 0.95, 1.0, 0.3 + 0.3 * flap))
+		draw_rect(Rect2(q + Vector2(3, 1), Vector2(1, 1)), Color(0.9, 0.95, 1.0, 0.3 + 0.3 * flap)))
 	# folhas ao vento e borboletas sobre a grama e a floresta, de dia
 	_grid(view, 150.0, Vector2(22.0, 9.0), 1 if present.has(MapGenerator.T.GRASS) or present.has(MapGenerator.T.FOREST) else 0, func(p: Vector2, h: float) -> void:
 		var tl := _tile(p)

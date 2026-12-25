@@ -20,6 +20,8 @@ func _enter_tree() -> void:
 	scenery = _json("res://assets/scenery/scenery.json")
 	sprites = _json("res://assets/units/sprites.json")
 	anim = _json("res://assets/anim/scenery/scenery_anim.json")
+	anim.merge(_json("res://assets/anim/scenery/guardiao_towers_anim.json")) # torres novas do Guardião (tools/generate_guardiao_towers.gd)
+	anim.merge(_json("res://assets/anim/scenery/biomes_anim.json")) # árvores e rochas dos biomas novos (tools/generate_biomes.gd)
 	units_anim = _json("res://assets/anim/units/units_anim.json")
 	for id in anim:
 		if not id.ends_with("_lit"):

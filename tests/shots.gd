@@ -1050,6 +1050,7 @@ func _fps_montanha() -> void:
 		if n > most:
 			most = n
 			best = c
+	_sem_detalhes()
 	w.exploration.reveal(Vector2(best), 60.0)
 	w.move_camera(Iso.to_screen(Vector2(best)))
 	main.change_zoom(-1)
@@ -1117,3 +1118,363 @@ func _monstros() -> void:
 			e.position = Vector2(-99999, -99999)
 		if gi < 2:
 			main.change_zoom(-1)
+
+## Áreas vazias: em cada bioma acha o trecho com menos objetos (longe da vila) e fotografa de dia e de noite.
+## godot ... res://tests/shots.tscn -- <saída> vazio_<semente>
+func _vazio(seed: String) -> void:
+	Game.look = HeroClass.clean({"class": "guerreiro", "name": "Aldren"})
+	main.seed_text = seed
+	main.start_game(false)
+	w = main.world
+	Game.settings.show_hints = false
+	for i in 10: w.step(0.05)
+	var best := {}
+	for y in range(12, MapGenerator.SIZE - 12, 3):
+		for x in range(12, MapGenerator.SIZE - 12, 3):
+			var c := Vector2i(x, y)
+			var t := w.map.tile(c)
+			if t in [MapGenerator.T.WATER, MapGenerator.T.PATH, MapGenerator.T.BRIDGE, MapGenerator.T.COBBLE]:
+				continue
+			if Vector2(c - World.START_HALL).length() < 24.0:
+				continue
+			var busy := 0
+			var same := 0
+			for dy in range(-7, 8):
+				for dx in range(-7, 8):
+					var o := c + Vector2i(dx, dy)
+					busy += 1 if w.nodes.has(o) or w.map.cliffs.has(o) else 0
+					same += 1 if w.map.tile(o) == t else 0
+			if same < 180:
+				continue
+			if not best.has(t) or busy < best[t][1]:
+				best[t] = [c, busy]
+	var names := {0: "grama", 1: "floresta", 2: "rocha", 5: "pantano", 6: "areia", 7: "neve", 10: "cinzas"}
+	for n in MapGenerator.T:
+		if not MapGenerator.T[n] in names:
+			names[MapGenerator.T[n]] = n.to_lower()
+	var spots := []
+	for t in best:
+		var c: Vector2i = best[t][0]
+		print("VAZIO %s %s: %d objetos em 15x15" % [names.get(t, str(t)), c, best[t][1]])
+		w.exploration.reveal(Vector2(c), 30.0)
+		spots.append([names.get(t, str(t)), c])
+	for s in spots:
+		w.move_camera(Iso.to_screen(Vector2(s[1])))
+		await shot("vazio_%s_%s_dia" % [seed, s[0]], 30)
+	Game.wave = 1
+	w.start_night()
+	for i in 200: w.step(0.05)
+	for s in spots:
+		w.move_camera(Iso.to_screen(Vector2(s[1])))
+		await shot("vazio_%s_%s_noite" % [seed, s[0]], 20)
+func _vazio_1207() -> void: await _vazio("1207")
+func _vazio_107() -> void: await _vazio("107")
+
+## Quadros por segundo com a câmera afastada sobre o campo aberto mais largo perto da vila.
+func _fps_campo() -> void:
+	start()
+	for i in 10: w.step(0.05)
+	var at := Vector2(World.START_HALL) + Vector2(26, 18)
+	_sem_detalhes()
+	w.exploration.reveal(at, 60.0)
+	w.move_camera(Iso.to_screen(at))
+	main.change_zoom(-1)
+	main.change_zoom(-1)
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
+	await shot("fps_campo", 10)
+	var t0 := Time.get_ticks_usec()
+	var n := 0
+	while Time.get_ticks_usec() - t0 < 6000000:
+		await get_tree().process_frame
+		n += 1
+	print("FPS campo: %.0f quadros/s, %d objetos de cenário vivos" % [n / 6.0, w.scenery.sprites.size()])
+	var props := 0
+	if w.details:
+		for k in w.details.live:
+			props += w.details.live[k].props.size() + w.details.live[k].critters.size()
+	print("  desenho: %d chamadas, %d itens 2D, processo %.2f ms; enfeites: %d blocos, %d sprites" % [Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, w.details.live.size() if w.details else 0, props])
+
+## Com "sem" como terceiro argumento, desliga os enfeites do chão (para comparar o desempenho antes/depois).
+func _sem_detalhes() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.size() > 2 and args[2] == "sem" and w.details:
+		for k in w.details.live.keys():
+			w.details._release(k)
+		w.details.queue_free()
+		w.details = null
+		print("(enfeites do chão desligados)")
+
+## Torres novas do Guardião (Raios, Veneno, Vento, Estandarte) em jogo, com sinergias, aura, caminhos do
+## nível 4 e prioridade de alvo. As fotos saem como tw_*.png.
+func _torres_novas() -> void:
+	GuardiaoData.path = "user://guardiao_shots_tw.json"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GuardiaoData.path))
+	GuardiaoData.load_progress()
+	main.start_guardiao("vale", 1, false)
+	var g: Guardiao = main.guard
+	if main.guard_hud.overlay:
+		main.guard_hud.overlay.queue_free()
+		main.guard_hud.overlay = null
+	g.paused = true
+	g.gold = 9000
+	var spots := []
+	for y in GuardiaoData.N:
+		for x in GuardiaoData.N:
+			var c := Vector2i(x + Guardiao.PAD, y + Guardiao.PAD)
+			if g.can_build(c) and g.road_dist(g.center(c)) < 2.6 and g.road_dist(g.center(c)) > 1.9:
+				spots.append(c)
+	# pares que formam sinergia, lado a lado: [torre, nível, caminho]
+	var plan := [[["storm_tower", 4, "a"], ["frost_tower", 3, ""]], [["poison_tower", 4, "a"], ["wind_tower", 2, ""]],
+		[["banner_tower", 4, "b"], ["archer_tower", 3, ""]], [["fire_tower", 2, ""], ["wind_tower", 4, "b"]],
+		[["storm_tower", 3, ""], ["mage_tower", 2, ""]], [["poison_tower", 2, ""], ["fire_tower", 4, "b"]]]
+	var first: Array = []
+	var k := 0
+	for pair in plan:
+		var placed := false
+		while not placed and k < spots.size():
+			var c: Vector2i = spots[k]
+			k += 7
+			if not g.can_build(c):
+				continue
+			for o in [Vector2i(2, 0), Vector2i(0, 2), Vector2i(-2, 0), Vector2i(0, -2)]:
+				if g.can_build(c + o) and g.road_dist(g.center(c + o)) < 3.0:
+					g.build(c, pair[0][0])
+					g.build(c + o, pair[1][0])
+					for i in int(pair[0][1]) - 1: g.upgrade(c, pair[0][2])
+					for i in int(pair[1][1]) - 1: g.upgrade(c + o, pair[1][2])
+					first.append(c)
+					placed = true
+					break
+	print("torres novas: ", g.towers.size(), " torres")
+	g.towers[first[0]].prio = "forte"
+	for wv in 7:
+		g.call_wave()
+		for i in 160: g.step(0.05)
+	g.gold = 9000
+	g.call_wave()
+	for i in 40: g.step(0.05)
+	g.zoom_i = 3
+	g._apply_zoom()
+	g.camera.position = Iso.to_screen(g.center(first[0]))
+	g.selected = first[0]
+	g.paused = false
+	main.guard_hud.refresh()
+	# espera um raio no ar para a foto
+	for i in 240:
+		await get_tree().process_frame
+		if g.get_children().any(func(n): return n is Line2D):
+			break
+	g.paused = true
+	for n in g.get_children():
+		if n is Line2D:
+			n.process_mode = Node.PROCESS_MODE_DISABLED # segura o raio na tela para a foto
+			n.modulate.a = 1.0
+	await shot("tw_raios", 2)
+	g.paused = true
+	await shot("tw_raios_ficha")
+	g.selected = first[2]
+	g.camera.position = Iso.to_screen(g.center(first[2]))
+	main.guard_hud.refresh()
+	await shot("tw_estandarte")
+	g.selected = first[4]
+	g.camera.position = Iso.to_screen(g.center(first[4]))
+	main.guard_hud.refresh()
+	await shot("tw_caminhos")
+	g.selected = first[1]
+	g.camera.position = Iso.to_screen(g.center(first[1]))
+	g.paused = false
+	main.guard_hud.refresh()
+	for i in 50: await get_tree().process_frame
+	g.paused = true
+	await shot("tw_veneno_vento")
+	g.selected = Vector2i(-1, -1)
+	g.build_id = "cannon_tower"
+	for c in spots:
+		if g.can_build(c) and not GuardiaoTowers.synergies(g, c, "cannon_tower").is_empty():
+			g.hover = c
+			g.camera.position = Iso.to_screen(g.center(c))
+			break
+	main.guard_hud.refresh()
+	await shot("tw_sinergia_construir")
+	g.build_id = ""
+	g.zoom_i = 1
+	g._apply_zoom()
+	g.camera.position = Iso.to_screen(Vector2(Guardiao.M, Guardiao.M) / 2.0)
+	main.guard_hud.refresh()
+	await shot("tw_mapa")
+
+## Biomas novos (0.9): cada bioma novo de dia e à noite, e uma vila nascida num vale de bioma novo.
+## godot ... res://tests/shots.tscn -- <saída> biomas
+func _biomas() -> void:
+	Game.look = HeroClass.clean({"class": "guerreiro", "name": "Aldren", "visual": 1})
+	# acha sementes (Aventura, geração 2) em que cada bioma novo aparece fora do vale
+	var found := {}
+	var starts := {}
+	for s in range(3001, 3400):
+		var m := MapGenerator.new()
+		m.gen = 2
+		m.pick_regions(s)
+		for i in range(1, MapGenerator.REGIONS.size()):
+			var t := m.region_tile(i)
+			if Biomes.is_new(t) and not found.has(t) and found.values().filter(func(e): return e[0] == s).size() < 3:
+				found[t] = [s, i]
+		if m.biome >= MapGenerator.START_BIOMES.size() and starts.size() < 2 and not starts.has(m.region_tile(0)):
+			starts[m.region_tile(0)] = s
+		if found.size() == Biomes.COUNT and starts.size() >= 2:
+			break
+	var by_seed := {}
+	for t in found:
+		by_seed.get_or_add(found[t][0], []).append([t, found[t][1]])
+	print("BIOMAS sementes: ", by_seed, " vales: ", starts)
+	for s in by_seed:
+		main.seed_text = str(s)
+		main.start_game(false)
+		w = main.world
+		Game.settings.show_hints = false
+		for i in 20: w.step(0.05)
+		for e in by_seed[s]:
+			var at := Vector2(w.map.spots[e[1]])
+			w.exploration.reveal(at, 44.0)
+			w.move_camera(Iso.to_screen(at + Vector2(9, 9)))
+			await shot("bio_%s_dia" % Biomes.INFO[e[0]].key, 24)
+		Game.wave = 1
+		w.start_night()
+		for i in 80: w.step(0.05)
+		for e in by_seed[s]:
+			w.move_camera(Iso.to_screen(Vector2(w.map.spots[e[1]]) + Vector2(9, 9)))
+			await shot("bio_%s_noite" % Biomes.INFO[e[0]].key, 24)
+	for t in starts:
+		main.seed_text = str(starts[t])
+		main.start_game(false)
+		w = main.world
+		Game.settings.show_hints = false
+		for i in 40: w.step(0.05)
+		w.exploration.reveal(Vector2(World.START_HALL), 34.0)
+		w.move_camera(Iso.to_screen(Vector2(World.START_HALL) + Vector2(1, 3)))
+		await shot("bio_vale_%s" % Biomes.INFO[t].key, 30)
+		main.ui.open("map")
+		await shot("bio_vale_%s_mapa" % Biomes.INFO[t].key, 8)
+		main.ui.close()
+
+## Mesma medição de fps_montanha, mas num maciço dentro de um bioma novo (com enfeites e ambientação).
+func _fps_biomas() -> void:
+	Game.look = HeroClass.clean({"class": "guerreiro", "name": "Aldren", "visual": 1})
+	main.seed_text = "3001"
+	main.start_game(false)
+	w = main.world
+	for i in 10: w.step(0.05)
+	var best := Vector2i.ZERO
+	var most := 0
+	for c: Vector2i in w.map.cliffs:
+		if not Biomes.is_new(w.map.tile(c)):
+			continue
+		var n := 0
+		for y in range(-6, 7, 2):
+			for x in range(-6, 7, 2):
+				n += 1 if w.map.cliffs.has(c + Vector2i(x, y)) else 0
+		if n > most:
+			most = n
+			best = c
+	w.exploration.reveal(Vector2(best), 60.0)
+	w.move_camera(Iso.to_screen(Vector2(best)))
+	main.change_zoom(-1)
+	main.change_zoom(-1)
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
+	await shot("fps_biomas", 10)
+	var t0 := Time.get_ticks_usec()
+	var n := 0
+	while Time.get_ticks_usec() - t0 < 6000000:
+		await get_tree().process_frame
+		n += 1
+	print("FPS biomas (%s): %.0f quadros/s, %d objetos de cenário vivos" % [w.map.region_name(w.map.region_map[best.y * MapGenerator.SIZE + best.x]), n / 6.0, w.scenery.sprites.size()])
+
+## Bichinhos e enfeites de perto: acha um coelho/lebre/lagarto na tela e aproxima a câmera.
+func _bichos() -> void:
+	for seed in ["1207", "107"]:
+		Game.look = HeroClass.clean({"class": "guerreiro", "name": "Aldren"})
+		main.seed_text = seed
+		main.start_game(false)
+		w = main.world
+		Game.settings.show_hints = false
+		for i in 10: w.step(0.05)
+		var seen := {}
+		for y in range(20, MapGenerator.SIZE - 20, 16):
+			for x in range(20, MapGenerator.SIZE - 20, 16):
+				w.move_camera(Iso.to_screen(Vector2(x, y)))
+				await get_tree().process_frame
+				for k in w.details.live:
+					for c in w.details.live[k].critters:
+						if not seen.has(c.kind):
+							seen[c.kind] = c.pos
+		main.change_zoom(1)
+		for kind in seen:
+			w.exploration.reveal(seen[kind], 14.0)
+			w.move_camera(Iso.to_screen(seen[kind]))
+			await shot("bicho_%s_%s" % [seed, kind], 20)
+		main.change_zoom(-1)
+
+## Guardião: as ilhas dos 5 mundos no mapa de mundo (mundos 1 a 4 vencidos, o 5 aberto pela metade).
+func _gmundos() -> void:
+	GuardiaoData.path = "user://guardiao_shots.json"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GuardiaoData.path))
+	GuardiaoData.load_progress()
+	for i in 17:
+		GuardiaoData.progress.stars["%s_1" % GuardiaoData.MAPS[i].id] = 1 + i % 3
+	GuardiaoData.save_progress()
+	Panels.guard_tab = "mapas"
+	for w in GuardiaoMaps.WORLDS.size():
+		GuardiaoWorld.page = w
+		GuardiaoWorld.looking = GuardiaoMaps.index(GuardiaoMaps.WORLDS[w].maps[1])
+		GuardiaoWorld.at = GuardiaoWorld.looking
+		Panels.guard_diff = -2
+		main.ui.open("guardiao")
+		await shot("gw%d_mundo" % (w + 1), 20)
+
+## Guardião: partidas nas regiões novas, no meio da onda em que os monstros novos aparecem.
+## Uso: ... -- <pasta> gmapas [id:onda,id:onda]
+func _gmapas() -> void:
+	GuardiaoData.path = "user://guardiao_shots.json"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GuardiaoData.path))
+	GuardiaoData.load_progress()
+	var args := OS.get_cmdline_user_args()
+	var picks: Array = Array(args[2].split(",")) if args.size() > 2 else ["bosque:6", "brejo:9", "mina:7", "garganta:5", "geleira:9", "cemiterio:7", "lava:10", "catedral:5", "espelho:4", "trono:15"]
+	for pick in picks:
+		var id: String = pick.split(":")[0]
+		var wv := int(pick.split(":")[1])
+		main.start_guardiao(id, 1, false)
+		var g: Guardiao = main.guard
+		main.guard_hud.overlay.queue_free()
+		main.guard_hud.overlay = null
+		g.paused = true
+		g.gold = 5000
+		var spots := []
+		for y in GuardiaoData.N:
+			for x in GuardiaoData.N:
+				var c := Vector2i(x + Guardiao.PAD, y + Guardiao.PAD)
+				if g.can_build(c) and g.road_dist(g.center(c)) < 2.8:
+					spots.append(c)
+		var kinds := GuardiaoData.TOWER_ORDER.slice(0, 6)
+		for k in mini(14, spots.size()):
+			var c: Vector2i = spots[(k * 37) % spots.size()]
+			if g.build(c, kinds[k % kinds.size()]):
+				for u in k % 3: g.upgrade(c)
+		for a in GuardiaoMaps.altar_cells(g):
+			if g.can_build(a[0]):
+				g.build(a[0], "mage_tower")
+				break
+		g.wave = wv - 1
+		g.call_wave()
+		for i in 260: g.step(0.05)
+		# chefe já ferido, para mostrar a fase
+		for f in g.foes:
+			if f.e.data.boss:
+				f.e.hp = f.e.hp_max * 0.6
+		g.paused = false
+		for i in 50:
+			g.step(0.05)
+			await get_tree().process_frame
+		g.paused = true
+		main.guard_hud.refresh()
+		await shot("gm_%s_%d" % [id, wv], 4)

@@ -63,6 +63,7 @@ static func make_plan(wave: int) -> Dictionary:
 		if not d.boss and d.min_wave <= wave:
 			pool.append(d)
 	pool.sort_custom(func(a, b): return a.id < b.id)
+	pool = Biomes.weigh_pool(pool) # vila num bioma novo: os monstros dele pesam mais no sorteio
 	var units: Array = []
 	var guard := 0
 	while budget >= 2.0 and units.size() < 400 and guard < 2000:

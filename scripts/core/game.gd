@@ -34,6 +34,8 @@ var look: Dictionary = {}
 var world_data: Dictionary = {}
 ## Semente do mundo: escolhida na criação ou sorteada.
 var seed_value := 0
+## Geração do mapa (MapGenerator.gen): mundos novos usam 2 (biomas novos); saves sem o campo ficam em 1.
+var world_gen := 2
 var gear: Array = [] ## equipamentos guardados
 var mount := 0 ## melhor montaria comprada (0 = a pé)
 var riding := false
@@ -113,6 +115,7 @@ func new_state() -> void:
 	if look.is_empty():
 		look = HeroClass.defaults()
 	seed_value = randi_range(1000000, 999999999)
+	world_gen = 2
 	world_data = {}
 	gear = []
 	mount = 0
@@ -174,7 +177,7 @@ func check_milestones() -> void:
 func to_dict() -> Dictionary:
 	return {"stock": stock.to_dict(), "inventory": inventory.to_array(), "stats": stats.to_dict(), "wave": wave, "day": day,
 		"best_wave": best_wave, "kills": kills, "bosses_killed": bosses_killed, "milestones": milestones, "look": look, "villages_founded": villages_founded,
-		"population_record": population_record, "fish_caught": fish_caught, "best_stage": best_stage, "requests_done": requests_done, "regions": regions_found, "world": world_data, "seed": seed_value, "gear": gear, "mount": mount, "riding": riding, "tasks": tasks_done,
+		"population_record": population_record, "fish_caught": fish_caught, "best_stage": best_stage, "requests_done": requests_done, "regions": regions_found, "world": world_data, "seed": seed_value, "gen": world_gen, "gear": gear, "mount": mount, "riding": riding, "tasks": tasks_done,
 		"pity": gear_pity, "defeats": defeats, "blessing": blessing, "elites": elites, "shrines": shrines, "dreams": dreams}
 
 func from_dict(d: Dictionary) -> void:
@@ -203,6 +206,7 @@ func from_dict(d: Dictionary) -> void:
 	riding = bool(d.get("riding", false)) and mount > 0
 	gear = d.get("gear", []).map(func(g): return Gear.fix(g)).filter(func(g): return not g.is_empty())
 	seed_value = int(d.get("seed", MapGenerator.LEGACY_SEED))
+	world_gen = int(d.get("gen", 1))
 	gear_pity = int(d.get("pity", 0))
 	defeats = int(d.get("defeats", 0))
 	blessing = bool(d.get("blessing", false))

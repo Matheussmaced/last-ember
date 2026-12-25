@@ -57,7 +57,7 @@ static func mountain_material(map: MapGenerator) -> ShaderMaterial:
 		var h := 44.0 + 30.0 * minf(d - 1, 3) + (10.0 if v[0] == 2 else 0.0)
 		h *= 0.85 + 0.35 * (noise.get_noise_2d(c.x, c.y) * 0.5 + 0.5)
 		data[(c.y * n + c.x) * 2] = h
-		data[(c.y * n + c.x) * 2 + 1] = 4.0 if map.tile(c) == MapGenerator.T.ASH else KIND.get(v[1], 3.0)
+		data[(c.y * n + c.x) * 2 + 1] = 4.0 if map.tile(c) == MapGenerator.T.ASH else KIND.get(v[1], Biomes.mountain_kind(v[1]) if Biomes.mountain_kind(v[1]) >= 0.0 else 3.0)
 	var img := Image.create_from_data(n, n, false, Image.FORMAT_RGF, data.to_byte_array())
 	var m := ShaderMaterial.new()
 	m.shader = load("res://scripts/world/mountains.gdshader")

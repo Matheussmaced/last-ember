@@ -22,6 +22,7 @@ var paused_tag: Label
 var shown_sel := Vector2i(-2, -2)
 var shown_level := -1
 var shown_afford := false
+var shown_tw := ""
 var shown_preview := ""
 var cards_row: Control
 var cards_wrap: Control
@@ -44,6 +45,9 @@ func _ready() -> void:
 	_selection()
 	_cards()
 	_meter()
+	var powers := GuardiaoPowerBar.new() # poderes à esquerda e aviso de mira (guardiao_powers_ui.gd)
+	powers.guard = guard
+	add_child(powers)
 	paused_tag = UI.label("Pausado (Esc)", UITheme.GOLD, true)
 	_pin(paused_tag, 0.5, 0.0, Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_END)
 	paused_tag.offset_top = 46
@@ -110,21 +114,22 @@ func _top() -> void:
 	add_child(right)
 
 func _bottom() -> void:
-	var bar := UI.row([], 3)
 	var ids: Array = GuardiaoData.TOWER_ORDER + ["market"]
+	var compact := ids.size() > 8 # muitas torres: botões mais estreitos para caber entre os painéis
+	var bar := UI.row([], 2 if compact else 3)
 	for i in ids.size():
 		var id: String = ids[i]
 		var t: Dictionary = GuardiaoData.MARKET if id == "market" else GuardiaoData.TOWERS[id]
-		var pic := UI.picture(Db.tex("scenery/market_0" if id == "market" else "scenery/%s_lv1" % id), 30, 34)
+		var pic := UI.picture(Db.tex("scenery/market_0" if id == "market" else "scenery/%s_lv1" % id), 24 if compact else 30, 30 if compact else 34)
 		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var cost := UI.row([UI.icon("icon_gold", 10), UI.label(str(int(t.cost)), UITheme.GOLD)], 1)
+		var cost := UI.row([UI.label(str(int(t.cost)), UITheme.GOLD)] if compact else [UI.icon("icon_gold", 10), UI.label(str(int(t.cost)), UITheme.GOLD)], 1)
 		cost.alignment = BoxContainer.ALIGNMENT_CENTER
 		cost.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var col := UI.column([pic, cost], 0)
 		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(40, 52)
+		b.custom_minimum_size = Vector2(28, 50) if compact else Vector2(40, 52)
 		b.tooltip_text = _market_tip(i) if id == "market" else _tower_tip(id, i)
 		b.add_child(col)
 		col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -152,11 +157,13 @@ func _bottom() -> void:
 func _tower_tip(id: String, i: int) -> String:
 	var t: Dictionary = GuardiaoData.TOWERS[id]
 	var s := GuardiaoData.tower_stats(id, 1)
-	var txt := "%s (%d)\n%s\nDano %d · %.1f disparos/s · alcance %.1f" % [t.name, i + 1, t.text, roundi(s.damage), 1.0 / s.interval, s.range]
+	var txt := "%s (%d)\n%s\nDano %d · %.1f disparos/s · alcance %.1f" % [t.name, (i + 1) % 10, t.text, roundi(s.damage), 1.0 / s.interval, s.range]
+	if id == "banner_tower":
+		txt = "%s (%d)\n%s\nAlcance da aura %.1f" % [t.name, (i + 1) % 10, t.text, s.range]
 	var perks: Array = t.perks
-	for k in range(1, perks.size()):
+	for k in range(1, perks.size() - 1):
 		txt += "\nNível %d: %s" % [k + 1, perks[k]]
-	return txt
+	return txt + GuardiaoTowersUI.shop_tip(id) # caminhos do nível 4 e sinergias
 
 func _selection() -> void:
 	sel_box = UI.column([], 3)
@@ -169,7 +176,7 @@ func _selection() -> void:
 
 func _market_tip(i: int) -> String:
 	var m := GuardiaoData.MARKET
-	return "%s (%d) · %d de ouro\n%s\nRende %d / %d / %d por onda nos níveis 1, 2 e 3. Até %d no mapa." % [m.name, i + 1, m.cost, m.text, GuardiaoData.market_income(1), GuardiaoData.market_income(2), GuardiaoData.market_income(3), m.max]
+	return "%s (%s) · %d de ouro\n%s\nRende %d / %d / %d por onda nos níveis 1, 2 e 3. Até %d no mapa." % [m.name, "M" if i >= 9 else str(i + 1), m.cost, m.text, GuardiaoData.market_income(1), GuardiaoData.market_income(2), GuardiaoData.market_income(3), m.max]
 
 func _fill_market(t: Dictionary) -> void:
 	var pic := UI.picture(Db.tex("scenery/market_%d" % (t.level - 1)), 30, 34)
@@ -194,18 +201,20 @@ func _fill_selection() -> void:
 		_fill_market(t)
 		return
 	var def: Dictionary = GuardiaoData.TOWERS[t.id]
-	var s := GuardiaoData.tower_stats(t.id, t.level)
+	var s := GuardiaoTowers.stats(guard, guard.selected, t) # com caminho, sinergias e Estandarte
 	var pic := UI.picture(Db.tex("scenery/%s_lv%d" % [t.id, GuardiaoData.SPRITE_LV[t.level - 1]]), 30, 34)
 	var head := UI.column([UI.label(def.name, UITheme.GOLD), UI.label("Nível %d/%d" % [t.level, GuardiaoData.LEVELS], UITheme.DIM)], 0)
 	sel_box.add_child(UI.row([pic, head], 5))
 	var hit := "mágico" if s.type == "magic" else ("fura armadura" if s.pierce else "físico")
-	sel_box.add_child(UI.label("Dano %d (%s)%s" % [roundi(s.damage), hit, " x%d" % s.shots if s.shots > 1 else ""]))
-	sel_box.add_child(UI.label("%.1f disparos/s · alcance %.1f" % [1.0 / s.interval, s.range], UITheme.DIM))
+	if t.id != "banner_tower":
+		sel_box.add_child(UI.label("Dano %d (%s)%s" % [roundi(s.damage), hit, " x%d" % s.shots if s.shots > 1 else ""]))
+		sel_box.add_child(UI.label("%.1f disparos/s · alcance %.1f" % [1.0 / s.interval, s.range], UITheme.DIM))
 	var perks: Array = def.perks
-	for k in range(1, t.level):
+	for k in range(1, mini(t.level, GuardiaoData.LEVELS - 1)):
 		sel_box.add_child(UI.label("• " + perks[k], UITheme.GOOD))
+	GuardiaoTowersUI.fill(self, sel_box, t) # caminho, sinergias, aura e prioridade de alvo
 	var buttons := UI.row([], 4)
-	if t.level < GuardiaoData.LEVELS:
+	if t.level < GuardiaoData.LEVELS and not GuardiaoTowersUI.branch_buttons(self, sel_box, buttons, t):
 		var cost := GuardiaoData.upgrade_cost(t.id, t.level)
 		sel_box.add_child(UI.label("Próximo: " + perks[t.level], UITheme.PARCH))
 		var up := UI.button("Melhorar %d" % cost, func(): guard.upgrade(guard.selected), guard.gold >= cost, "Melhorar (U)", "ui/i_up")
@@ -229,9 +238,10 @@ func refresh() -> void:
 	crystal_text.text = "%d/%d" % [guard.crystals, GuardiaoData.CRYSTAL_MAX]
 	var act: Array = []
 	for k in guard.effects:
-		act.append("%s %ds" % [GuardiaoData.CARDS[k].name, ceili(guard.effects[k])])
+		act.append("%s %ds" % [GuardiaoCards.card(k).name, ceili(guard.effects[k])])
+	act.append_array(guard.magic.active_texts()) # efeitos das cartas novas
 	effects_text.text = " · ".join(act)
-	var ck := "%s|%d" % [str(guard.hand), guard.crystals]
+	var ck := "%s|%d|%s|%d|%d" % [str(guard.hand), guard.crystals, guard.magic.last, guard.towers.size(), guard.lives]
 	if ck != shown_cards:
 		shown_cards = ck
 		_fill_cards()
@@ -271,7 +281,9 @@ func refresh() -> void:
 		var t: Dictionary = guard.towers[guard.selected]
 		# só refaz quando muda: refazer sem parar trocava o botão debaixo do mouse e perdia o clique
 		var afford: bool = t.level < GuardiaoData.max_level(t.id) and guard.gold >= GuardiaoData.upgrade_cost(t.id, t.level)
-		if guard.selected != shown_sel or t.level != shown_level or afford != shown_afford:
+		var tw := "%s|%s|%d" % [t.get("prio", ""), t.get("branch", ""), guard.towers.size()] # alvo, caminho e vizinhas (sinergias)
+		if guard.selected != shown_sel or t.level != shown_level or afford != shown_afford or tw != shown_tw:
+			shown_tw = tw
 			shown_sel = guard.selected
 			shown_level = t.level
 			shown_afford = afford
@@ -321,7 +333,7 @@ func _card(title: String, body: Array) -> PanelContainer:
 func _story() -> void:
 	guard.paused = true
 	var m := guard.map_def
-	var tips := UI.para("Clique numa torre embaixo e depois num espaço livre. Espaço chama a onda. Os voadores ignoram a estrada.", 260, UITheme.DIM)
+	var tips := UI.para("Clique numa torre embaixo e depois num espaço livre. Espaço chama a onda. Voadores seguem a estrada pelo alto (o Canhão não os acerta).", 260, UITheme.DIM)
 	var go := UI.button("Defender a Brasa", func():
 		overlay.queue_free()
 		overlay = null
@@ -329,7 +341,10 @@ func _story() -> void:
 		refresh(), true, "", "ui/i_sword")
 	var row := UI.row([go], 0)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_card(m.name + " · " + GuardiaoData.diff(guard.diff).name, [UI.para(m.story, 260, UITheme.PARCH), tips, row])
+	var body: Array = [UI.para(m.story, 260, UITheme.PARCH)]
+	if GuardiaoMaps.brief(m) != "": # clima, altares e monstros novos da região
+		body.append(UI.para(GuardiaoMaps.brief(m), 260, UITheme.GOLD))
+	_card(m.name + " · " + GuardiaoData.diff(guard.diff).name, body + [tips, row])
 
 func _end(r: Dictionary) -> void:
 	var title := "A Brasa resistiu!" if r.won else "A Brasa se apagou"
@@ -401,10 +416,10 @@ func _fill_cards() -> void:
 	cards_wrap.custom_minimum_size = Vector2(maxi(1, n) * w + 12, VersusCard.H + 10) * cards_row.scale
 	for i in n:
 		var id: String = guard.hand[i]
-		var c: Dictionary = GuardiaoData.CARDS[id]
+		var c: Dictionary = GuardiaoCards.card(id)
 		var ok := guard.can_play(i)
-		var card := VersusCard.new()
-		card.setup(id, c, ok, "%s (%d cristais)\n%s%s" % [c.name, c.cost, c.text, "" if ok else "\nFaltam cristais"])
+		var card := GuardiaoCard.new() # moldura do 1v1 com raridade e arte das cartas novas
+		card.setup(id, c, ok, "%s (%d cristais · %s)\n%s%s" % [c.name, GuardiaoCards.cost(guard, id), GuardiaoCards.RARITY[c.rarity].name, c.text, "" if ok else ("\nFaltam cristais" if guard.crystals < GuardiaoCards.cost(guard, id) else "\nAinda não dá para usar")])
 		var k := i - (n - 1) / 2.0
 		card.rotation = k * 0.08
 		card.base_y = 6.0 + absf(k) * absf(k) * 2.5

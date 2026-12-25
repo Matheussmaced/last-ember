@@ -7,25 +7,8 @@ const N := 34 ## lado do mapa, em células
 const WAVES := 15 ## ondas por fase; a última traz o chefe
 
 ## Rotas como cantos do meio da estrada (3 células de largura). Começam fora do mapa e terminam na Brasa.
-## Entre duas voltas sempre sobram 5 ou 6 células: duas fileiras de torres 2x2.
-const MAPS := [
-	{"id": "vale", "name": "Vale das Cinzas", "tile": MapGenerator.T.GRASS, "boss": "black_knight", "reward": 10, "hp": 0.62, "late": 3,
-		"story": "O Rei Cinzento apagou as fogueiras do reino. Resta uma brasa, guardada no fundo deste vale. Os batedores dele já descem a estrada.",
-		"routes": [[Vector2i(6, -2), Vector2i(6, 8), Vector2i(27, 8), Vector2i(27, 17), Vector2i(6, 17), Vector2i(6, 26), Vector2i(27, 26), Vector2i(27, 30)]],
-		"core": Vector2i(27, 30), "water": [Rect2i(13, 11, 6, 3), Rect2i(1, 29, 3, 3)], "rocks": [Vector2i(16, 4), Vector2i(31, 12), Vector2i(12, 21), Vector2i(20, 31)],
-		"trees": ["oak_0", "oak_1", "oak_2", "pine_0", "shrub"], "decor": ["flowers", "fern", "mushroom", "rock_0"]},
-	{"id": "passo", "name": "Passo Gelado", "tile": MapGenerator.T.SNOW, "boss": "frost_titan", "reward": 15, "hp": 0.8, "late": 1,
-		"story": "A brasa atravessa a montanha. Duas trilhas descem do gelo e se juntam no passo: o exército vem pelas duas.",
-		"routes": [[Vector2i(5, -2), Vector2i(5, 10), Vector2i(16, 10), Vector2i(16, 19), Vector2i(27, 19), Vector2i(27, 27), Vector2i(8, 27), Vector2i(8, 31)],
-			[Vector2i(28, -2), Vector2i(28, 10), Vector2i(16, 10), Vector2i(16, 19), Vector2i(27, 19), Vector2i(27, 27), Vector2i(8, 27), Vector2i(8, 31)]],
-		"core": Vector2i(8, 31), "water": [Rect2i(1, 15, 5, 4), Rect2i(20, 2, 4, 3)], "rocks": [Vector2i(11, 4), Vector2i(22, 14), Vector2i(4, 22), Vector2i(31, 31)],
-		"trees": ["snowpine_0", "snowpine_1"], "decor": ["snowrock"]},
-	{"id": "dunas", "name": "Dunas do Rei", "tile": MapGenerator.T.SAND, "boss": "dragon", "reward": 22, "hp": 0.9,
-		"story": "No deserto a estrada dá voltas em torno do último oásis. Os dragões do rei não seguem estrada nenhuma: voam direto para a brasa.",
-		"routes": [[Vector2i(-2, 3), Vector2i(30, 3), Vector2i(30, 30), Vector2i(4, 30), Vector2i(4, 11), Vector2i(22, 11), Vector2i(22, 22), Vector2i(12, 22), Vector2i(12, 16), Vector2i(17, 16)]],
-		"core": Vector2i(17, 16), "water": [Rect2i(14, 18, 3, 2)], "rocks": [Vector2i(17, 7), Vector2i(26, 18), Vector2i(8, 25)],
-		"trees": ["palm", "cactus"], "decor": ["sandrock", "bones"]},
-]
+## As 20 regiões (5 mundos), com bioma, zonas, altares, clima e monstros próprios, ficam em guardiao_maps.gd.
+const MAPS := GuardiaoMaps.MAPS
 
 const DIFFS := [
 	{"id": "facil", "name": "Fácil", "hp": 0.75, "lives": 25, "gold": 1.25, "reward": 1.0, "speed": 1.0},
@@ -54,8 +37,21 @@ const TOWERS := {
 	"mage_tower": {"name": "Magos", "cost": 150, "damage": 27.0, "interval": 1.5, "range": 3.6, "tex": "orb", "type": "magic", "splash": 0.6,
 		"text": "Dano mágico: ignora armadura. Bom contra cavaleiros e esqueletos.",
 		"perks": ["", "Explosão ampliada", "Gelo arcano", "Corrente arcana"]},
+	# torres novas: regras em guardiao_towers.gd (GuardiaoTowers.level_stats)
+	"storm_tower": {"name": "Raios", "cost": 130, "damage": 18.0, "interval": 1.4, "range": 3.5, "tex": "spark", "type": "magic", "jumps": 2,
+		"text": "Raio que salta entre inimigos próximos. Cada salto gasta uma carga de escudo.",
+		"perks": ["", "Mais um salto", "Sobrecarga: atordoa", "Tempestade"]},
+	"poison_tower": {"name": "Veneno", "cost": 100, "damage": 3.0, "interval": 1.0, "range": 3.4, "tex": "venom", "type": "magic", "splash": 0.7, "poison": 3.0,
+		"text": "Cargas de veneno que se acumulam e ardem com o tempo. Envenenados não regeneram.",
+		"perks": ["", "Mais cargas", "Corrosão: tira armadura", "Praga"]},
+	"wind_tower": {"name": "Vento", "cost": 110, "damage": 12.0, "interval": 2.0, "range": 3.2, "tex": "gust", "type": "magic", "splash": 1.3, "push": 2.5,
+		"text": "Rajadas que empurram os inimigos para trás na estrada. Chefes quase não se mexem.",
+		"perks": ["", "Rajada forte", "Redemoinho largo", "Ciclone"]},
+	"banner_tower": {"name": "Estandarte", "cost": 120, "damage": 0.0, "interval": 1.0, "range": 3.2, "tex": "spark", "aura": 0.22,
+		"text": "Não ataca. Torres no alcance causam +22% de dano (dois estandartes não somam).",
+		"perks": ["", "Tambores: +12% de velocidade", "Comando: +30% de dano e +0,3 de alcance", "Grito de guerra"]},
 }
-const TOWER_ORDER := ["archer_tower", "frost_tower", "ballista_tower", "fire_tower", "cannon_tower", "mage_tower"]
+const TOWER_ORDER := ["archer_tower", "frost_tower", "ballista_tower", "fire_tower", "cannon_tower", "mage_tower", "storm_tower", "poison_tower", "wind_tower", "banner_tower"]
 const LEVELS := 4
 const UPGRADE := [0.0, 0.8, 1.2, 1.8] ## custo do nível seguinte, em múltiplos do preço da torre
 const SPRITE_LV := [1, 4, 7, 10] ## desenho de cada nível
@@ -181,7 +177,9 @@ static func reset_talents() -> void:
 
 ## Variações dos monstros, como nos balões: cada uma pede uma resposta diferente.
 ## cost: quanto pesa no orçamento da onda; bounty: ouro em relação ao monstro comum.
-const TRAITS := {
+## TRAITS junta estas variações com os monstros novos (GuardiaoFoes.KINDS), que entram nas ondas do mesmo jeito.
+static var TRAITS: Dictionary = BASE_TRAITS.merged(GuardiaoFoes.KINDS)
+const BASE_TRAITS := {
 	"miudo": {"name": "Miúdos", "first": 2, "cost": 1.0, "bounty": 0.34, "tint": "ffffff", "text": "Vêm em enxame (3 vezes mais), mas morrem com um tiro. Dano em área limpa rápido."},
 	"veloz": {"name": "Velozes", "first": 4, "cost": 1.0, "bounty": 1.0, "tint": "ffe27a", "text": "Correm 60% mais, com 60% da vida. Gelo segura."},
 	"blindado": {"name": "Blindados", "first": 5, "cost": 1.5, "bounty": 1.4, "tint": "8f9cb4", "armor": 12.0, "text": "Armadura pesada: flechas quase não ferem. Use magia, balista ou canhão."},
@@ -258,6 +256,8 @@ static func tower_stats(id: String, level: int) -> Dictionary:
 			if level >= 2: s.splash = 1.0
 			if level >= 3: s.slow = 0.35
 			if level >= 4: s.chain = 3
+		_:
+			GuardiaoTowers.level_stats(id, level, s)
 	# teia de talentos
 	s.damage *= 1.0 + bonus("dmg_all")
 	if id in ["archer_tower", "ballista_tower"]: s.damage *= 1.0 + bonus("dmg_arrow")
@@ -296,10 +296,14 @@ static func wave_plan(map_id: String, wave: int, endless := false) -> Array:
 		var b: String = map(map_id).boss if wave <= WAVES else ["black_knight", "frost_titan", "dragon", "lich", "hydra", "infernal_minotaur"][(wave / 10) % 6]
 		out.append({"id": b, "n": 1 + maxi(0, (wave - 20) / 20), "gap": 3.0, "trait": ""})
 		budget *= 0.55
+	# monstros novos da região (e o segundo chefe): saem do orçamento, com gerador próprio (guardiao_foes.gd)
+	var extra := GuardiaoFoes.extra(map(map_id), wave, endless, budget)
+	budget -= GuardiaoFoes.cost_of(extra)
 	# um tema dominante e um secundário, para pedir torres diferentes
 	# mapas mais fáceis liberam os monstros fortes mais tarde
 	var late := int(map(map_id).get("late", 0)) if wave <= WAVES else 0
-	var open: Array = POOL.filter(func(p): return p[1] + late <= wave or p[1] == 1)
+	var pool: Array = map(map_id).get("pool", POOL) # cada bioma tem seus monstros comuns
+	var open: Array = pool.filter(func(p): return p[1] + late <= wave or p[1] == 1)
 	var picks: Array = []
 	for k in 2:
 		var total := 0.0
@@ -331,6 +335,8 @@ static func wave_plan(map_id: String, wave: int, endless := false) -> Array:
 		elif tr == "veloz":
 			gap *= 0.8
 		out.append({"id": id, "n": n, "gap": gap, "trait": tr})
+	for k in extra.size(): # no meio da onda, para o xamã e o tamboreiro andarem junto do bando
+		out.insert(mini(out.size(), (2 if boss_wave else 1) + k), extra[k])
 	# a cada 4 ondas passa um goblin do tesouro: ouro extra para quem estiver forte (escapar não custa vidas)
 	if wave % 4 == 3 and not boss_wave:
 		out.append({"id": "goblin", "n": 1, "gap": 0.0, "trait": "tesouro"})
@@ -360,7 +366,7 @@ static func wave_bonus(wave: int) -> int:
 
 # ---------- progresso ----------
 static func load_progress() -> Dictionary:
-	progress = {"brasas": 0, "talents": {}, "stars": {}, "best": {}}
+	progress = {"brasas": 0, "talents": {}, "stars": {}, "best": {}, "baralho": {}} # baralho: cartas e poderes (GuardiaoCards)
 	_bonus = {}
 	if FileAccess.file_exists(path):
 		var d = JSON.parse_string(FileAccess.get_file_as_string(path))

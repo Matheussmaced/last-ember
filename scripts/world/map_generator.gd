@@ -3,7 +3,8 @@ class_name MapGenerator
 extends RefCounted
 
 const SIZE := 256
-enum T { GRASS, FOREST, ROCK, WATER, PATH, MARSH, SAND, SNOW, COBBLE, BRIDGE, ASH }
+## CRYSTAL em diante: biomas novos (0.9, ver Biomes), só em mundos da geração 2.
+enum T { GRASS, FOREST, ROCK, WATER, PATH, MARSH, SAND, SNOW, COBBLE, BRIDGE, ASH, CRYSTAL, AUTUMN, SAVANNA, FUNGAL, TUNDRA, CANYON }
 const CENTER := Vector2i(128, 128)
 ## Cada região tem uma clareira central boa para fundar uma vila.
 const REGIONS := [
@@ -65,7 +66,15 @@ func region_tile(i: int) -> int:
 	return region_tiles[i] if i < region_tiles.size() else REGIONS[i].tile
 
 func biome_rate(kind: String) -> float:
-	return float(START_BIOMES[biome].rate.get(kind, 1.0))
+	return float(start_info().rate.get(kind, 1.0))
+
+## Dados do vale inicial deste mundo (os cinco antigos ou um dos biomas novos de Biomes.STARTS).
+func start_info() -> Dictionary:
+	return START_BIOMES[biome] if biome < START_BIOMES.size() else Biomes.STARTS[biome - START_BIOMES.size()]
+
+## Geração do mundo: 1 = como até a 0.8 (saves antigos e 1v1); 2 = com os biomas novos.
+var gen := 1
+var _adventure := true ## no 1v1 o vale continua sendo um dos cinco antigos
 
 ## Bioma do vale central que esta semente gera (o mesmo sorteio de _run, sem gerar o mapa).
 static func biome_of(seed_value: int) -> int:
@@ -75,8 +84,10 @@ static func biome_of(seed_value: int) -> int:
 	pick.seed = seed_value * 31 + 7
 	return pick.randi() % START_BIOMES.size()
 
-static func generate(seed_value: int) -> MapGenerator:
+static func generate(seed_value: int, gen_version := 1, adventure := true) -> MapGenerator:
 	var g := MapGenerator.new()
+	g.gen = gen_version
+	g._adventure = adventure
 	g._run(seed_value)
 	return g
 
@@ -90,6 +101,27 @@ func put(c: Vector2i, t: int) -> void:
 	if inside(c):
 		tiles[c.y * SIZE + c.x] = t
 
+## Bioma e nome de cada região (sem gerar o terreno; também serve para prever o mundo de uma semente).
+func pick_regions(seed_value: int) -> void:
+	region_tiles.clear()
+	region_names.clear()
+	for r in REGIONS:
+		region_tiles.append(r.tile)
+		region_names.append(r.name)
+	if seed_value == LEGACY_SEED:
+		return
+	biome = biome_of(seed_value)
+	var b: Dictionary = START_BIOMES[biome]
+	# a região que já tinha esse bioma vira campo, para o mundo não repetir
+	for i in range(1, REGIONS.size()):
+		if region_tiles[i] == b.tile and b.tile != T.GRASS:
+			region_tiles[i] = T.GRASS
+			region_names[i] = "Campos do Meio"
+	region_tiles[0] = b.tile
+	region_names[0] = b.name
+	if gen >= 2:
+		Biomes.assign(self, seed_value, _adventure)
+
 func _run(seed_value: int) -> void:
 	rng.seed = seed_value
 	warp.seed = seed_value
@@ -100,20 +132,8 @@ func _run(seed_value: int) -> void:
 	for r in REGIONS:
 		spots.append(r.at)
 	var legacy := seed_value == LEGACY_SEED
-	for r in REGIONS:
-		region_tiles.append(r.tile)
-		region_names.append(r.name)
-	if not legacy:
-		biome = biome_of(seed_value)
-		var b: Dictionary = START_BIOMES[biome]
-		# a região que já tinha esse bioma vira campo, para o mundo não repetir
-		for i in range(1, REGIONS.size()):
-			if region_tiles[i] == b.tile and b.tile != T.GRASS:
-				region_tiles[i] = T.GRASS
-				region_names[i] = "Campos do Meio"
-		region_tiles[0] = b.tile
-		region_names[0] = b.name
-	lush = START_BIOMES[biome].get("lush", false)
+	pick_regions(seed_value)
+	lush = start_info().get("lush", false)
 	if not legacy:
 		# troca os biomas de lugar (o Vale fica sempre no centro)
 		for i in range(spots.size() - 1, 1, -1):
@@ -250,14 +270,14 @@ func _decorate() -> void:
 			if d < 10.5:
 				continue
 			var v := ridge.get_noise_2d(x, y)
-			var limit := 0.2 if t in [T.ROCK, T.SNOW, T.ASH] else 0.36
+			var limit := 0.2 if t in [T.ROCK, T.SNOW, T.ASH, T.TUNDRA, T.CANYON] else (0.28 if t == T.CRYSTAL else 0.36)
 			if v > limit and d > 15.0 and not _near(c, [T.PATH, T.BRIDGE, T.WATER]):
-				cliffs[c] = [2 if v > limit + 0.1 else 1, CLIFF.get(t, "grass")]
+				cliffs[c] = [2 if v > limit + 0.1 else 1, CLIFF.get(t, Biomes.cliff(t))]
 				continue
 			var roll := rng.randf()
 			# bosques: agrupa árvores em vez de espalhar por igual
 			var grove := clampf(0.5 + warp.get_noise_2d(x * 4, y * 4) * 1.7, 0.1, 1.9)
-			for f in FLORA[t]:
+			for f in FLORA.get(t, Biomes.flora(t)):
 				var chance: float = f[0] * (grove if f[1] == "tree" else 1.0)
 				if roll < chance:
 					nodes[c] = f[1]
@@ -297,6 +317,8 @@ func _near(c: Vector2i, kinds: Array) -> bool:
 ## Sprite do recurso conforme o bioma (variação estável por célula).
 static func node_sprite(kind: String, t: int, c: Vector2i) -> String:
 	var h := absi(c.x * 73 + c.y * 151 + c.x * c.y) % 100
+	if Biomes.is_new(t):
+		return Biomes.node_sprite(kind, t, h)
 	match kind:
 		"tree":
 			match t:

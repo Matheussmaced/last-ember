@@ -11,7 +11,7 @@ const PAD := 3 ## faixa de floresta em volta do mapa jogável
 const M := GuardiaoData.N + PAD * 2
 const ROAD_HALF := 1.05 ## meia largura da estrada, em células (3 células de largura)
 const CLEAR := 2.6 ## sem árvore a menos disto do meio da estrada
-const SOUNDS := {"arrow": "arrow", "bolt": "arrow", "ball": "cannon", "orb": "magic", "frost": "magic", "flame": "fire"}
+const SOUNDS := {"arrow": "arrow", "bolt": "arrow", "ball": "cannon", "orb": "magic", "frost": "magic", "flame": "fire", "spark": "magic", "venom": "potion", "gust": "leaves"}
 const ZOOMS := [0.5, 0.75, 1.0, 1.5, 2.0] ## zoom da câmera em pixels de tela por pixel do desenho
 
 var map_id := "vale"
@@ -49,6 +49,7 @@ var crystals := 0
 var hand: Array = []
 var effects := {} ## carta -> segundos que faltam
 var card_rng := RandomNumberGenerator.new()
+var magic: GuardiaoMagic ## cartas novas, mira, baralho da partida e poderes
 static var auto := false ## chama a próxima onda sozinho quando a atual acaba (vale entre partidas)
 const AUTO_WAIT := 3.0
 var auto_t := 0.0 ## segundos até a chamada automática
@@ -74,9 +75,12 @@ func setup(id: String, d: int, inf: bool) -> void:
 	lives = lives_max
 	crystals = GuardiaoData.CRYSTAL_START
 	card_rng.seed = hash(id) + d
+	magic = GuardiaoMagic.new() # cartas novas, baralho e poderes (scripts/guardiao/guardiao_magic.gd)
+	magic.setup(self)
+	add_child(magic)
 	for k in 3:
 		_draw_card()
-	gold = int(round((GuardiaoData.START_GOLD + GuardiaoData.bonus("gold_start")) * (1.0 + GuardiaoData.bonus("gold_pct")) * float(df.gold)))
+	gold = int(round((GuardiaoData.START_GOLD + GuardiaoData.bonus("gold_start")) * (1.0 + GuardiaoData.bonus("gold_pct")) * float(df.gold) * float(map_def.get("gold", 1.0)))) # regiões com várias entradas dão mais ouro
 	_build_map()
 
 func _ready() -> void:
@@ -97,6 +101,8 @@ func _ready() -> void:
 	road.draw.connect(_draw_road)
 	add_child(road)
 	_place_scenery()
+	if visual:
+		add_child(GuardiaoOverlay.new(self)) # clima e torres desligadas (guardiao_overlay.gd)
 	fit_camera()
 	get_window().size_changed.connect(fit_camera)
 	Sound.guard = self
@@ -175,6 +181,7 @@ func _build_map() -> void:
 				blocked[c] = true
 	for r in map_def.rocks:
 		blocked[Vector2i(r) + Vector2i(PAD, PAD)] = true
+	GuardiaoMaps.build_extra(self) # manchas de chão, lava, ruínas, túmulos, cristais (guardiao_maps.gd)
 	# poucas árvores no campo, sempre longe da estrada e da Brasa
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(map_id)
@@ -187,6 +194,7 @@ func _build_map() -> void:
 			var edge := x == 0 or y == 0 or x == GuardiaoData.N - 1 or y == GuardiaoData.N - 1
 			if rng.randf() < (0.3 if edge else 0.025):
 				blocked[c] = "tree"
+	GuardiaoMaps.clear_altars(self) # altar fica sempre livre para construir
 
 ## Distância até o meio da estrada mais próxima, em células.
 func road_dist(p: Vector2) -> float:
@@ -260,7 +268,8 @@ func _place_scenery() -> void:
 				var s := _prop(map_def.decor[rng.randi() % map_def.decor.size()], mid + Vector2(rng.randf_range(-0.3, 0.3), rng.randf_range(-0.3, 0.3)))
 				s.z_index = -1 # enfeite no chão, não atrapalha a leitura
 	for r in map_def.rocks:
-		_prop("snowrock" if map_def.tile == MapGenerator.T.SNOW else ("sandrock" if map_def.tile == MapGenerator.T.SAND else "rock_1"), _p(r))
+		_prop(map_def.get("rock", "snowrock" if map_def.tile == MapGenerator.T.SNOW else ("sandrock" if map_def.tile == MapGenerator.T.SAND else "rock_1")), _p(r))
+	GuardiaoMaps.place_extra(self) # enfeites das zonas (guardiao_maps.gd)
 	crystal = _prop("crystal", core)
 	var lit := Sprite2D.new()
 	Db.dress_lit(lit, "crystal")
@@ -310,7 +319,8 @@ func _dress(t: Dictionary) -> void:
 	elif t.node:
 		Db.dress(t.node, "%s_lv%d" % [t.id, GuardiaoData.SPRITE_LV[t.level - 1]])
 
-func upgrade(c: Vector2i) -> bool:
+## branch: caminho do nível 4 ("a" ou "b"); sem escolha fica o "a".
+func upgrade(c: Vector2i, branch := "") -> bool:
 	if not towers.has(c):
 		return false
 	var t: Dictionary = towers[c]
@@ -320,6 +330,8 @@ func upgrade(c: Vector2i) -> bool:
 	gold -= cost
 	t.spent += cost
 	t.level += 1
+	if t.level == GuardiaoData.LEVELS and t.id != "market":
+		t.branch = branch if branch == "b" else "a"
 	_dress(t)
 	if visual:
 		fx.ring(t.node.position + Vector2(0, -20), 30.0, Color("ffd060"))
@@ -344,19 +356,21 @@ func sell(c: Vector2i) -> void:
 	changed.emit()
 
 func _tower_tick(c: Vector2i, t: Dictionary, delta: float) -> void:
-	if t.id == "market":
+	if t.id == "market" or GuardiaoFoes.tower_off(t, delta): # desligada por sapador, gelo ou raízes
 		return
 	t.cd -= delta
 	if t.cd > 0.0:
 		return
-	var s := GuardiaoData.tower_stats(t.id, t.level)
+	var s := GuardiaoTowers.stats(self, c, t, mini(GuardiaoData.LEVELS, t.level + magic.forge())) # caminho, sinergias e Estandarte
 	s.owner = t
 	if effects.has("furia_torres"): s.interval /= 1.3
 	if effects.has("bencao"):
 		s.damage *= 1.3
 		s.burn *= 1.3
+	magic.buff(c, s) # Sobrecarga, Pacto e Martelo
+	GuardiaoMaps.adjust_tower(self, c, t.id, s) # altar e clima da região
 	var from := center(c)
-	var targets := _first_in_range(from, s.range, s.ground, s.shots)
+	var targets := GuardiaoTowers.targets(self, t, from, s) # prioridade de alvo escolhida na torre
 	if targets.is_empty():
 		t.cd = 0.1
 		return
@@ -381,10 +395,12 @@ func _first_in_range(from: Vector2, r: float, ground_only: bool, n: int) -> Arra
 	return best.slice(0, n)
 
 func _fire(t: Dictionary, from: Vector2, f: Dictionary, s: Dictionary, freeze: bool) -> void:
+	if GuardiaoTowers.fire(self, t, from, f, s): # o raio é instantâneo
+		return
 	var heavy: bool = s.tex == "ball"
 	var p := {"t": 0.0, "dur": 0.45 if heavy else 0.25, "arc": 36.0 if heavy else 8.0, "from": from, "to": f.e.grid_pos, "f": f, "s": s, "freeze": freeze, "node": null}
 	if visual:
-		var look: Array = CombatManager.LOOK[s.tex]
+		var look: Array = GuardiaoTowers.look(s.tex)
 		var n := Sprite2D.new()
 		n.texture = Db.tex(look[0])
 		n.self_modulate = look[1]
@@ -453,7 +469,7 @@ func live(f: Dictionary) -> bool:
 
 func _hurt(f: Dictionary, s: Dictionary, amount: float, freeze: bool) -> void:
 	var e: Enemy = f.e
-	if not live(f):
+	if not live(f) or not GuardiaoFoes.filter_hit(self, f, s): # enterrado ou casca de cristal
 		return
 	f.calm = 0.0
 	if f.shield > 0 and s.tex != "flame":
@@ -474,14 +490,16 @@ func _hurt(f: Dictionary, s: Dictionary, amount: float, freeze: bool) -> void:
 			e.stun_time = maxf(e.stun_time, s.stun)
 		if freeze:
 			e.stun_time = maxf(e.stun_time, 1.0)
+	amount *= GuardiaoTowers.on_hit(self, f, s) # veneno, empurrão e Caçada
 	var before := e.hp
-	var dead := e.take_damage(amount, s.type, s.pierce)
+	var dead := e.take_damage(amount * magic.taken(f), s.type, s.pierce) # Marca do Caçador
 	if s.has("owner"):
 		s.owner.dmg += before - maxf(0.0, e.hp)
 	if dead:
 		_killed(f)
 
 func _killed(f: Dictionary) -> void:
+	GuardiaoTowers.on_death(self, f) # Praga do Veneno
 	var e: Enemy = f.e
 	var d := e.data
 	var tr: String = f.trait
@@ -505,6 +523,7 @@ func _killed(f: Dictionary) -> void:
 			s.d = maxf(0.0, where - 0.3 * k)
 			s.e.hp_max = parent_hp * 0.4
 			s.e.hp = s.e.hp_max
+	GuardiaoFoes.on_death(self, f) # Mãe-Aranha estoura em filhotes
 	changed.emit()
 
 func _release(f: Dictionary) -> void:
@@ -521,18 +540,22 @@ func _release(f: Dictionary) -> void:
 # ---------- cartas ----------
 func _draw_card() -> void:
 	if hand.size() < GuardiaoData.HAND_MAX:
-		var ids := GuardiaoData.CARDS.keys()
-		hand.append(ids[card_rng.randi() % ids.size()])
+		hand.append(magic.next_card()) # compra do baralho escolhido no Arsenal
 
 func can_play(i: int) -> bool:
-	return result.is_empty() and i >= 0 and i < hand.size() and crystals >= int(GuardiaoData.CARDS[hand[i]].cost)
+	return result.is_empty() and i >= 0 and i < hand.size() and crystals >= GuardiaoCards.cost(self, hand[i]) and magic.playable(hand[i])
 
-func play_card(i: int) -> bool:
-	if not can_play(i):
+## target: ponto do mapa (células) para cartas com mira; sem ele, a carta com mira entra no modo de mira.
+func play_card(i: int, target := Vector2.INF) -> bool:
+	if not can_play(i) or magic.aim_first(i, target):
 		return false
 	var id: String = hand[i]
-	crystals -= int(GuardiaoData.CARDS[id].cost)
+	var spent := GuardiaoCards.cost(self, id)
+	crystals -= spent
 	hand.remove_at(i)
+	if magic.play(id, target, spent): # cartas novas resolvem lá
+		changed.emit()
+		return true
 	var at := Iso.to_screen(core)
 	match id:
 		"flechas":
@@ -635,6 +658,7 @@ func _spawn(id: String, r: int, fly: bool, small := false, hp_mul := 1.0, tr := 
 	if fly:
 		f.from = routes[r][0]
 		f.to = core
+	GuardiaoFoes.on_spawn(self, f) # monstros novos e fases de chefe (guardiao_foes.gd)
 	foes.append(f)
 	return f
 
@@ -647,6 +671,7 @@ func step(delta: float) -> void:
 		if effects[k] <= 0.0:
 			effects.erase(k)
 			changed.emit()
+	magic.tick(delta) # zonas, meteoros, muralhas, guardiões e recarga dos poderes
 	if auto and wave > 0 and can_call() and foes.is_empty():
 		auto_t -= delta
 		if auto_t <= 0.0:
@@ -655,9 +680,12 @@ func step(delta: float) -> void:
 		auto_t = AUTO_WAIT
 	while not queue.is_empty() and queue[0].t <= clock:
 		var q: Dictionary = queue.pop_front()
-		_spawn(q.id, q.r, Db.enemies[q.id].flying)
+		_spawn(q.id, q.r, Db.enemies[q.id].flying, false, 1.0, String(q.get("trait", ""))) # a variação da onda agora vale de verdade
+	var unseen := GuardiaoFoes.hide(self) # enterrados e velados saem da mira durante o turno das torres
 	for c in towers:
 		_tower_tick(c, towers[c], delta)
+	foes.append_array(unseen)
+	GuardiaoTowers.tick(self, delta) # veneno e aura do Estandarte
 	_shots_tick(delta)
 	for i in range(foes.size() - 1, -1, -1):
 		if i < foes.size():
@@ -680,23 +708,27 @@ func _move(f: Dictionary, delta: float) -> void:
 		f.calm += delta
 		if f.calm > 1.5:
 			e.hp = minf(e.hp_max, e.hp + e.hp_max * 0.06 * delta)
+	GuardiaoFoes.tick(self, f, delta) # cura, tambor, necromante, túnel, véu, fases de chefe
 	if e.stun_time > 0.0:
 		e.stun_time -= delta
+		return
+	if magic.holds(f, delta): # parado numa Muralha ou por guardiões
 		return
 	var spd := e.speed * (1.35 if f.fly else 1.2) * (0.65 if effects.has("gelo") else 1.0)
 	if e.slow_time > 0.0:
 		e.slow_time -= delta
 		spd *= 1.0 - e.slow_factor
+	spd *= GuardiaoFoes.speed_mul(self, f) # tambor, fúria, túnel, investida e clima
 	f.d += spd * delta
 	var g: Vector2
 	var total: float
-	# voadores seguem a estrada pelo alto, mais rápidos (só o canhão não os alcança)
-	total = route_len[f.r]
-	g = _along(routes[f.r], f.d)
+	# voadores seguem a estrada pelo alto, mais rápidos (só o canhão não os alcança); rasantes voam reto (f.path)
+	total = f.plen if f.has("path") else route_len[f.r]
+	g = _along(f.path if f.has("path") else routes[f.r], f.d)
 	f.k = f.d / total
 	if f.d >= total:
 		if f.trait != "tesouro": # o goblin do tesouro só foge com o ouro
-			lives -= (5 - int(GuardiaoData.bonus("boss_leak"))) if e.data.boss else 1
+			lives -= magic.leak((5 - int(GuardiaoData.bonus("boss_leak"))) if e.data.boss else 1) # Escudo da Brasa
 		if visual:
 			fx.ring(crystal.position + Vector2(0, -40), 30.0, Color("ff5040"))
 			Sound.play("crumble")
@@ -771,6 +803,8 @@ func cell_at(screen: Vector2) -> Vector2i:
 func _unhandled_input(ev: InputEvent) -> void:
 	if not result.is_empty():
 		return
+	if magic.input(ev): # mira de carta/poder e teclas Z, X, C
+		return
 	if ev is InputEventMouseMotion:
 		hover = origin_at(get_global_mouse_position())
 		if dragging:
@@ -819,8 +853,11 @@ func _unhandled_input(ev: InputEvent) -> void:
 				upgrade(selected)
 			KEY_DELETE:
 				sell(selected)
+			KEY_T:
+				GuardiaoTowers.cycle_prio(self, selected) # prioridade de alvo
 			_:
-				var i: int = ev.keycode - KEY_1
+				# 1 a 9 e 0: torres na ordem da loja; M: mercado
+				var i: int = 9 if ev.keycode == KEY_0 else (GuardiaoData.TOWER_ORDER.size() if ev.keycode == KEY_M else ev.keycode - KEY_1)
 				if i >= 0 and i <= GuardiaoData.TOWER_ORDER.size():
 					build_id = GuardiaoData.TOWER_ORDER[i] if i < GuardiaoData.TOWER_ORDER.size() else "market"
 					selected = Vector2i(-1, -1)
@@ -847,6 +884,7 @@ func _range(p: Vector2, r: float, col: Color) -> void:
 	draw_set_transform(Vector2.ZERO)
 
 func _draw() -> void:
+	GuardiaoFoes.draw_under(self) # lava, altares, rota dos rasantes, auras dos monstros novos
 	if build_id != "":
 		for y in GuardiaoData.N:
 			for x in GuardiaoData.N:
@@ -861,8 +899,9 @@ func _draw() -> void:
 		_foot(selected, Color("ffe27a"), false)
 	elif towers.has(selected):
 		var t: Dictionary = towers[selected]
-		_range(center(selected), GuardiaoData.tower_stats(t.id, t.level).range, Color("ffe27a"))
+		_range(center(selected), GuardiaoTowers.stats(self, selected, t).range, Color("ffe27a"))
 		_foot(selected, Color("ffe27a"), false)
+	GuardiaoTowers.draw(self) # linhas de sinergia e de aura do Estandarte
 	# cargas de escudo: um arco azul por carga em volta do monstro
 	for f in foes:
 		if f.shield > 0 and f.e.visible:
@@ -888,6 +927,7 @@ func _draw_road() -> void:
 				var b := Iso.to_screen(g + d[2])
 				road.draw_line(a, b, Color(0.16, 0.13, 0.12, 0.95), 4.0)
 				road.draw_line(a + Vector2(0, -3), b + Vector2(0, -3), Color(0.62, 0.58, 0.52, 0.9), 2.0)
+	GuardiaoMaps.draw_bridges(self, road) # pontes sobre água e lava
 	# setas discretas mostrando o sentido da marcha
 	for r in routes:
 		var walked := 3.0

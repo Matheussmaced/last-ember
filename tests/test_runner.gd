@@ -675,6 +675,27 @@ func test_life() -> void:
 	MapGenerator.lush = world.map.biome == 3
 	ok(kinds.size() == 5, "cinco biomas para o vale (%d)" % kinds.size())
 	ok(MapGenerator.START_BIOMES[2].rate.wood < 1.0 and MapGenerator.START_BIOMES[1].rate.food < 1.0, "deserto tem pouca madeira e gelo pouca comida")
+	# Biomas novos (geração 2): aparecem nas regiões, às vezes no vale; a geração 1 não muda.
+	var news := {}
+	var new_starts := 0
+	for s in range(500, 560):
+		var pm := MapGenerator.new()
+		pm.gen = 2
+		pm.pick_regions(s)
+		var count := 0
+		for i in MapGenerator.REGIONS.size():
+			if Biomes.is_new(pm.region_tile(i)):
+				news[pm.region_tile(i)] = true
+				count += 1
+		ok(count >= Biomes.MIN_NEW, "semente %d: %d biomas novos" % [s, count])
+		new_starts += 1 if pm.biome >= MapGenerator.START_BIOMES.size() else 0
+	ok(news.size() == Biomes.COUNT, "todos os biomas novos aparecem (%d)" % news.size())
+	ok(new_starts > 10 and new_starts < 40, "vale de bioma novo às vezes (%d de 60)" % new_starts)
+	var g1 := MapGenerator.generate(106)
+	var g2 := MapGenerator.generate(106, 2)
+	ok(g1.biome == MapGenerator.biome_of(106) and not g1.region_tiles.any(func(t): return Biomes.is_new(t)), "geração 1 sem biomas novos")
+	ok(g1.tiles.size() == g2.tiles.size() and MapGenerator.generate(106, 2).nodes == g2.nodes, "geração 2 determinística")
+	ok(g2.nodes.keys().all(func(c): return Db.scenery.has(MapGenerator.node_sprite(g2.nodes[c], g2.tile(c), c))), "todo recurso tem sprite")
 	# Demolir devolve chamados pagos.
 	await new_world()
 	rich()

@@ -1259,7 +1259,7 @@ static var guard_tab := "mapas"
 func _guardiao(ui: UIManager, box: VBoxContainer) -> void:
 	var p := GuardiaoData.load_progress()
 	var tabs := UI.row([], 4)
-	for t in [["mapas", "Mapas"], ["talentos", "Talentos"]]:
+	for t in [["mapas", "Mapas"], ["talentos", "Talentos"], ["arsenal", "Arsenal"]]:
 		var key: String = t[0]
 		var b := UI.button(t[1], func():
 			guard_tab = key
@@ -1270,7 +1270,9 @@ func _guardiao(ui: UIManager, box: VBoxContainer) -> void:
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tabs.add_child(spacer)
-	if guard_tab != "talentos":
+	if guard_tab == "arsenal": # cartas e poderes (scripts/guardiao/guardiao_arsenal.gd)
+		tabs.add_child(UI.card(UI.label("Cartas: %d / %d" % [GuardiaoCards.ORDER.filter(func(id): return GuardiaoCards.unlocked(id)).size(), GuardiaoCards.ORDER.size()], UITheme.PARCH)))
+	elif guard_tab != "talentos":
 		var open_n := 0
 		for mm in GuardiaoData.MAPS:
 			open_n += int(GuardiaoData.unlocked(mm.id))
@@ -1286,6 +1288,9 @@ func _guardiao(ui: UIManager, box: VBoxContainer) -> void:
 	if guard_tab == "talentos":
 		_guardiao_talents(ui, box)
 		return
+	if guard_tab == "arsenal":
+		GuardiaoArsenal.build(ui, box)
+		return
 	# mapa de mundo à esquerda, quadro da região escolhida à direita
 	var world := GuardiaoWorld.new()
 	var info := UI.column([], 3)
@@ -1296,6 +1301,23 @@ func _guardiao(ui: UIManager, box: VBoxContainer) -> void:
 	box.add_child(UI.row([UI.label("Escolha a região e a dificuldade. Vença o chefe para abrir a trilha seguinte.", UITheme.DIM), UI.label("·  progresso salvo sozinho", UITheme.DIM)], 6))
 
 static var guard_diff := -2 ## dificuldade marcada no quadro (-1 = infinito, -2 = escolher a sugerida)
+
+## Linhas da região: bioma, clima e altares (a dica explica as regras) e os monstros novos que aparecem nela.
+func _guardiao_traits(m: Dictionary) -> Array:
+	var tag := UI.label(GuardiaoMaps.summary(m), UITheme.GOLD)
+	tag.mouse_filter = Control.MOUSE_FILTER_PASS
+	tag.tooltip_text = GuardiaoMaps.rules(m) if GuardiaoMaps.rules(m) != "" else "Região sem clima especial."
+	var row := UI.row([], 2)
+	var foes: Dictionary = m.get("foes", {})
+	for k in foes:
+		var info: Dictionary = GuardiaoFoes.KINDS[k]
+		var pic := UI.monster(info.base, 18)
+		pic.modulate = Color(info.tint)
+		pic.tooltip_text = "%s · a partir da onda %d\n%s" % [info.name, int(foes[k]), info.text]
+		row.add_child(pic)
+	if foes.is_empty():
+		row.add_child(UI.label("Chega na onda %d" % GuardiaoData.WAVES, UITheme.DIM))
+	return [tag, row]
 
 ## Quadro da região: estado, nome, história, chefe com o desenho dele, dificuldades e o botão de iniciar.
 func _guardiao_info(ui: UIManager, info: VBoxContainer, i: int) -> void:
@@ -1314,14 +1336,16 @@ func _guardiao_info(ui: UIManager, info: VBoxContainer, i: int) -> void:
 	info.add_child(tag)
 	info.add_child(UI.label("%d. %s" % [i + 1, String(m.name).to_upper()], UITheme.GOLD))
 	info.add_child(UI.para(m.story, 226, UITheme.PARCH))
-	# chefe: o desenho inteiro do monstro, grande, num fundo escuro
+	# chefe: o desenho inteiro do monstro, grande, num fundo escuro; embaixo do nome, bioma, clima, altares e
+	# os monstros novos da região (as dicas explicam cada um)
 	var boss: EnemyData = Db.enemies[m.boss]
 	var art := UI.monster(m.boss, 42)
 	art.custom_minimum_size = Vector2(52, 42)
-	var who := UI.column([UI.label("CHEFE DA REGIÃO", UITheme.DIM), UI.label(boss.display_name, UITheme.PARCH),
-		UI.label("Chega na onda %d" % GuardiaoData.WAVES, UITheme.DIM)], 1)
+	var who := UI.column([UI.label("CHEFE: " + boss.display_name + (" + " + Db.enemies[m.boss2].display_name if m.has("boss2") else ""), UITheme.PARCH)], 1)
+	for c in _guardiao_traits(m):
+		who.add_child(c)
 	var boss_card := UI.card(UI.row([art, who], 4))
-	boss_card.tooltip_text = "%s chega na última onda, com escolta. Se chegar à Brasa, apaga várias vidas." % boss.display_name
+	boss_card.tooltip_text = "%s chega na onda %d, com escolta. Se chegar à Brasa, apaga várias vidas.\n%s" % [boss.display_name, GuardiaoData.WAVES, GuardiaoFoes.phase_tip(m.boss)]
 	info.add_child(boss_card)
 	if demo_lock:
 		info.add_child(UI.label("Disponível na versão completa", UITheme.BAD))
@@ -1353,6 +1377,7 @@ func _guardiao_info(ui: UIManager, info: VBoxContainer, i: int) -> void:
 	inf.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	inf.modulate = Color(1.3, 1.15, 0.75) if guard_diff == -1 else Color(0.82, 0.8, 0.86)
 	info.add_child(inf)
+	info.add_child(GuardiaoArsenal.summary(ui)) # baralho e poderes levados, com atalho para o Arsenal
 	var go := UI.button("Iniciar expedição", func():
 		if guard_diff == -1:
 			ui.main.start_guardiao(m.id, 1, true)

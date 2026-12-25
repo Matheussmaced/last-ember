@@ -6,12 +6,13 @@ shader_type canvas_item;
 uniform sampler2D cells : filter_nearest, repeat_disable; // R: altura base (px), G: bioma (0 grama, 1 neve, 2 areia, 3 rocha)
 uniform float map_size = 256.0;
 uniform vec2 focus = vec2(-99999.0); // herói: a montanha na frente dele fica vazada
+uniform vec3 bio_ramp[30]; // biomas novos (Biomes.INFO.ramp): bioma 5 em diante, 5 tons cada
 
 varying vec2 g;       // posição na grade
 varying float hgt;    // altura (px)
 varying vec3 nrm;     // normal (x, y da grade, z para cima)
 varying vec2 wpos;    // pixel do mundo já elevado
-varying float kind;
+varying flat float kind; // sem interpolar: entre biomas vizinhos (ex.: neve 1 e cânion 10) não surgem tipos do meio
 varying float steep;
 varying float oy;     // y da célula (para saber se está na frente do herói)
 
@@ -78,6 +79,16 @@ void vertex() {
 	float hx = relief(g + vec2(e, 0.0));
 	float hy = relief(g + vec2(0.0, e));
 	hgt = h0;
+	// fio solto: onde dois maciços quase se tocam sobra uma tira de relevo baixíssimo, que virava uma
+	// linha escura fina no ar. Se o chão some dos dois lados (em qualquer eixo), a tira é descartada.
+	if (h0 > 0.0 && h0 < 9.0) {
+		float s = 0.3;
+		bool thin = (relief(g + vec2(s, 0.0)) <= 0.0 && relief(g - vec2(s, 0.0)) <= 0.0)
+			|| (relief(g + vec2(0.0, s)) <= 0.0 && relief(g - vec2(0.0, s)) <= 0.0)
+			|| (relief(g + vec2(s, s) * 0.7) <= 0.0 && relief(g - vec2(s, s) * 0.7) <= 0.0)
+			|| (relief(g + vec2(s, -s) * 0.7) <= 0.0 && relief(g - vec2(s, -s) * 0.7) <= 0.0);
+		if (thin) { hgt = -1.0; h0 = 0.0; }
+	}
 	// uma célula da grade equivale a ~30 px de chão
 	nrm = normalize(vec3(-(hx - h0) / (e * 30.0), -(hy - h0) / (e * 30.0), 1.0));
 	steep = 1.0 - nrm.z;
@@ -91,6 +102,7 @@ const float BAYER[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0
 
 vec3 ramp(int m, int i) {
 	// 0 rocha cinza, 1 terra/rocha marrom, 2 grama, 3 neve, 4 rocha fria, 5 arenito, 6 basalto
+	if (m >= 10) return bio_ramp[(m - 10) * 5 + i];
 	if (m == 0) { vec3 p[5] = vec3[5](vec3(0.19, 0.17, 0.19), vec3(0.30, 0.28, 0.29), vec3(0.43, 0.41, 0.39), vec3(0.56, 0.54, 0.51), vec3(0.69, 0.67, 0.62)); return p[i]; }
 	if (m == 1) { vec3 p[5] = vec3[5](vec3(0.22, 0.15, 0.11), vec3(0.33, 0.23, 0.16), vec3(0.45, 0.32, 0.20), vec3(0.56, 0.41, 0.25), vec3(0.66, 0.51, 0.32)); return p[i]; }
 	if (m == 2) { vec3 p[5] = vec3[5](vec3(0.15, 0.25, 0.12), vec3(0.22, 0.35, 0.15), vec3(0.30, 0.46, 0.18), vec3(0.40, 0.57, 0.22), vec3(0.52, 0.67, 0.29)); return p[i]; }
@@ -128,6 +140,10 @@ void fragment() {
 		tex += band < 0.18 ? -0.28 : 0.0;
 	} else if (k == 4) { // cinzas: basalto escuro com veios de brasa
 		m = 6;
+	} else if (k >= 5) { // biomas novos: rampa própria; tundra com neve no alto, cânion em estratos
+		m = 5 + k;
+		if (k == 9 && ((n.z > 0.80 - snow_n * 0.25 && hgt > 8.0) || hgt > 62.0 + snow_n * 18.0)) m = 3;
+		if (k == 10) tex += fract((hgt + vn(px * 0.08) * 4.0) / 9.0) < 0.18 ? -0.28 : 0.0;
 	} else { // rocha: picos altos com neve fina
 		m = 0;
 		if (hgt > 92.0 + snow_n * 16.0 && n.z > 0.62) m = 3;

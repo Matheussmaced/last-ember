@@ -43,10 +43,13 @@ var routes: Routes
 var life: VillageLife
 var ground: Polygon2D
 var fog: Polygon2D
+var vignette: Polygon2D ## acabamento de tela (vinheta e névoa de distância)
 var map_texture: ImageTexture
 var ground_dirty := true
 var ground_version := 0
 var critters: Critters
+## Enfeites do chão vazio (tufos, troncos, ruínas, coelhos...): só visual.
+var details: GroundDetail
 var tint: CanvasModulate
 var camera: Camera2D
 var cam_pos := Vector2.ZERO
@@ -72,7 +75,7 @@ var visit_timer := 0.0
 
 func _ready() -> void:
 	Sound.world = self
-	map = MapGenerator.generate(Game.seed_value)
+	map = MapGenerator.generate(Game.seed_value, 1 if Versus.active else Game.world_gen, not Versus.active)
 	nodes = map.nodes
 	_setup_paths()
 	_setup_ground()
@@ -121,6 +124,10 @@ func _ready() -> void:
 	else:
 		_restore(Game.world_data)
 	scenery.setup(self)
+	Biomes.attach(self)
+	details = GroundDetail.new()
+	add_child(details)
+	details.setup(self)
 	if Game.tasks_done < 0:
 		Game.tasks_done = 0
 		TaskGuide.catch_up(self)
@@ -168,6 +175,7 @@ func _setup_ground() -> void:
 	ground = _quad("res://scripts/world/ground.gdshader", -10)
 	ground.material.set_shader_parameter("atlas", Db.tex("ground"))
 	fog = _quad("res://scripts/world/fog.gdshader", 50)
+	vignette = _quad("res://scripts/world/vignette.gdshader", 60)
 
 func _quad(shader: String, z: int) -> Polygon2D:
 	var q := Polygon2D.new()
@@ -188,7 +196,7 @@ func _new_village() -> void:
 	_first_champion()
 	exploration.reveal(hall.center(), 20.0)
 	Game.inventory.add("potion", 2)
-	var b: Dictionary = MapGenerator.START_BIOMES[map.biome]
+	var b: Dictionary = map.start_info()
 	Events.message.emit("Sua vila nasceu em: %s. %s" % [b.name, b.text])
 
 # ---------- terreno e caminhos ----------
@@ -849,13 +857,16 @@ func _update_view() -> void:
 	var size := get_viewport_rect().size / camera.zoom
 	view = Rect2(camera.position - size / 2.0, size)
 	var big := view.grow(32.0)
-	for q in [ground, fog]:
+	vignette.material.set_shader_parameter("view_rect", Vector4(view.position.x, view.position.y, view.size.x, view.size.y))
+	for q in [ground, fog, vignette]:
 		q.position = big.position.floor()
 		q.polygon = PackedVector2Array([Vector2.ZERO, Vector2(big.size.x, 0), big.size, Vector2(0, big.size.y)])
 	_sync_ground()
 	if exploration.sync_texture():
 		fog.material.set_shader_parameter("fog_tex", exploration.fog_texture)
 	scenery.update(view)
+	if details:
+		details.update(view)
 
 func on_screen(p: Vector2) -> bool:
 	return view.grow(120.0).has_point(p)
@@ -951,6 +962,11 @@ func _update_light() -> void:
 	else:
 		tint.color = DAY_TINT
 	fog.material.set_shader_parameter("tint", Vector3(0.80 * tint.color.r, 0.88 * tint.color.g, 0.92 * tint.color.b))
+	# o chão precisa saber a luz do momento: lava e reflexos brilham por conta própria à noite
+	ground.material.set_shader_parameter("light_tint", Vector3(tint.color.r, tint.color.g, tint.color.b))
+	ground.material.set_shader_parameter("night", d)
+	vignette.material.set_shader_parameter("strength", 0.16 + 0.3 * d)
+	vignette.material.set_shader_parameter("haze_amount", 0.1 * (1.0 - d))
 	var glow := clampf((d - 0.35) / 0.5, 0.0, 1.0)
 	for b in buildings.list:
 		b.set_glow(glow)
@@ -958,7 +974,7 @@ func _update_light() -> void:
 		for s in v.decor:
 			if s.get_child_count() > 0:
 				s.get_child(0).enabled = glow > 0.05 and s.visible
-				s.get_child(0).energy = glow * 0.8
+				s.get_child(0).energy = glow * (0.8 + 0.06 * sin(Time.get_ticks_msec() * 0.008 + s.position.x)) # chama tremula
 
 func _draw() -> void:
 	if build_id != "":
